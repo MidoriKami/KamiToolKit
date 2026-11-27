@@ -257,7 +257,7 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
         }
 
         foreach (var node in nodeList) {
-            node.Width = ScrollBarNode.Bounds.Left - 8.0f;
+            node.Size = new Vector2(ScrollBarNode.Bounds.Left - 8.0f, itemHeight);
         }
 
         UpwardsNavNode?.Width = Width;
