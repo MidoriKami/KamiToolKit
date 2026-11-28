@@ -180,6 +180,5 @@ public class Vector4ConfigNode : ResNode {
 
         LayoutNode.Size = Size;
         LayoutNode.Position = new Vector2(0.0f, 0.0f);
-        LayoutNode.UpdateLayout();
     }
 }

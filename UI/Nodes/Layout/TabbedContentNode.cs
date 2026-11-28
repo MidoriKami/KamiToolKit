@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
@@ -59,7 +60,68 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        // todo: cats and butts
+        var tabButtons = tabBarNode.NavigationChildren.OfType<INavigationTarget>().ToArray();
+        var pages = ContentNodes.Select(node => (
+                Top: GetNavigationTargets(node, LayoutOrientation.Vertical, false).ToArray(),
+                Bottom: GetNavigationTargets(node, LayoutOrientation.Vertical, true).ToArray()))
+            .ToArray();
+
+        var pageEntry = pages.SelectMany(page => page.Top).FirstOrDefault()?.NavIndex ?? 0;
+        foreach (var button in tabButtons) {
+            button.NavDown = pageEntry;
+        }
+
+        for (var index = 0; index < Math.Min(tabButtons.Length, pages.Length); index++) {
+            foreach (var target in pages[index].Top) {
+                target.NavUp = tabButtons[index].NavIndex;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+        var tabButtons = tabBarNode.NavigationChildren.OfType<INavigationTarget>().ToArray();
+
+        if (orientation is LayoutOrientation.Vertical) {
+            if (!end) {
+                foreach (var button in tabButtons) {
+                    yield return button;
+                }
+                yield break;
+            }
+
+            foreach (var node in ContentNodes) {
+                foreach (var target in GetNavigationTargets(node, orientation, end)) {
+                    yield return target;
+                }
+            }
+            yield break;
+        }
+
+        if (tabButtons.Length is not 0) {
+            yield return end ? tabButtons[^1] : tabButtons[0];
+        }
+
+        foreach (var node in ContentNodes) {
+            foreach (var target in GetNavigationTargets(node, orientation, end)) {
+                yield return target;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void AssignNavigationIndices(NavigationContext context) {
+        AssignNavigationIndex(tabBarNode, context);
+
+        var startIndex = context.CurrentIndex;
+        var nextIndex = startIndex;
+        foreach (var node in ContentNodes) {
+            var branchContext = new NavigationContext { CurrentIndex = startIndex };
+            AssignNavigationIndex(node, branchContext);
+            nextIndex = Math.Max(nextIndex, branchContext.CurrentIndex);
+        }
+
+        context.CurrentIndex = nextIndex;
     }
 
     /// <inheritdoc />
@@ -83,6 +145,7 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
         var index = NodeList.Count - 1;
 
         tabContents = new T();
+        tabContents.IsVisible = index is 0;
         AddNode(tabContents);
 
         tabBarNode.AddTab(label, () => {

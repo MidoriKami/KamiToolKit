@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace KamiToolKit.Core.Interfaces;
 
 /// <summary>
-/// Interface representing a virtualized list node.
+/// Interface representing a virtualized list node with typed items.
 /// </summary>
-public interface IListNode<T, TU> : IOptionMultiSelectable<T>, IPlaceholderText, IUpdatable, IScrollable, INode {
+public interface IListNode<T, TU> : INode, IOptionMultiSelectable<T>, IPlaceholderText, IUpdatable, IScrollable {
 
     /// <summary>
     /// Gets or sets the action to be invoked when an item is changed.

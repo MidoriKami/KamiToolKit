@@ -18,11 +18,7 @@ namespace KamiToolKit.Controls.Configuration;
 /// <summary>
 /// A variant of <see cref="ConfigurationAddon{T,TU,TV}"/> that implements individual tabs.
 /// </summary>
-public class TabbedConfigurationAddon<T, TU, TV, TW> : NativeAddon
-    where T : class
-    where TV : EntryConfigurationNode<T>, new()
-    where TU : ListItemNode<T>, IListItemNode, new()
-    where TW : NodeBase, new() {
+public class TabbedConfigurationAddon<T, TU, TV, TW> : NativeAddon where T : class where TV : EntryConfigurationNode<T>, new() where TU : ListItemNode<T>, IListItemNode, new() where TW : NodeBase, new() {
 
     /// <summary>
     /// Gets the currently selected entry.

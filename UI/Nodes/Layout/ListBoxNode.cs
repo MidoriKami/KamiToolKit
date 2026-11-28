@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
@@ -223,8 +225,12 @@ public class ListBoxNode : LayoutNode, IListBoxNode {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        // todo: this as well
+        LinkAdjacentNavigationGroups(LayoutOrientation);
     }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
+        => GetSequentialNavigationBoundaryTargets(LayoutOrientation, orientation, end);
 
     private Vector2 GetLayoutStartPosition() => LayoutAnchor switch {
         LayoutAnchor.TopLeft => Vector2.Zero,

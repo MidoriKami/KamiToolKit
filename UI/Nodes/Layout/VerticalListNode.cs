@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
@@ -93,16 +94,10 @@ public class VerticalListNode : LayoutNode, IVerticalListNode {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        var navTargets = NodeList.OfType<INavigationTarget>()
-            .Where(node => node.NavIndex is not 0)
-            .ToArray();
-
-        if (navTargets.Length is 0) return;
-
-        for (var i = 0; i < navTargets.Length; i++) {
-            var target = navTargets[i];
-            target.NavUp = navTargets[(i - 1 + navTargets.Length) % navTargets.Length].NavIndex;
-            target.NavDown = navTargets[(i + 1) % navTargets.Length].NavIndex;
-        }
+        LinkAdjacentNavigationGroups(LayoutOrientation.Vertical);
     }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
+        => GetSequentialNavigationBoundaryTargets(LayoutOrientation.Vertical, orientation, end);
 }

@@ -190,7 +190,9 @@ public class ConfigurationAddon<T, TU, TV> : NativeAddon where TV : EntryConfigu
         try {
             var searchRegex = new Regex(searchString.ToString(),  RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
-            OptionsListNode?.Options = OptionsList.Where(option => searchRegex.IsMatch(GetEntrySearchString(option))).ToList();
+            OptionsListNode?.Options = [
+                .. OptionsList.Where(option => searchRegex.IsMatch(GetEntrySearchString(option))),
+            ];
             OnEntrySelected(null);
         }
         catch (RegexParseException) { }

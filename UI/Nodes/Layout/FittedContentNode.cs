@@ -1,5 +1,8 @@
+using System;
+using System.Collections.Generic;
 using System.Numerics;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Layout;
 
 namespace KamiToolKit.UI.Nodes.Layout;
@@ -28,7 +31,28 @@ public sealed class FittedContentNode : LayoutNode, ILayoutFiller {
     }
 
     /// <inheritdoc />
-    protected override void OnNavigationUpdate(NavigationContext context) {
-        // TODO: THIS DON'T FORGET DINGUS
+    protected override void OnNavigationUpdate(NavigationContext context) { }
+
+    /// <inheritdoc />
+    protected override void AssignNavigationIndices(NavigationContext context) {
+        var startIndex = context.CurrentIndex;
+        var nextIndex = startIndex;
+
+        foreach (var node in Nodes) {
+            var branchContext = new NavigationContext { CurrentIndex = startIndex };
+            AssignNavigationIndex(node, branchContext);
+            nextIndex = Math.Max(nextIndex, branchContext.CurrentIndex);
+        }
+
+        context.CurrentIndex = nextIndex;
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+        foreach (var node in Nodes) {
+            foreach (var target in GetNavigationTargets(node, orientation, end)) {
+                yield return target;
+            }
+        }
     }
 }

@@ -3,10 +3,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Services.Timelines;
+using KamiToolKit.UI.Nodes.Layout;
 using KamiToolKit.UI.Nodes.Components;
 using Lumina.Text.ReadOnly;
 
@@ -15,7 +18,7 @@ namespace KamiToolKit.UI.Nodes;
 /// <summary>
 /// Custom implementation of a tab bar.
 /// </summary>
-public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
+public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigationUpdatable {
 
     /// <inheritdoc />
     public ICollection<TabBarEntry> InitialEntries {
@@ -75,7 +78,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
         button.Dispose();
         radioButtons.Remove(button);
         UpdateLayout();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
+        LayoutNode.RefreshNavigation(this);
     }
 
     /// <inheritdoc />
@@ -85,7 +88,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
         }
 
         radioButtons.Clear();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
+        LayoutNode.RefreshNavigation(this);
     }
 
     /// <summary>
@@ -124,7 +127,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
         }
 
         UpdateLayout();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
+        LayoutNode.RefreshNavigation(this);
     }
 
     /// <inheritdoc />
@@ -148,7 +151,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
         }
 
         UpdateLayout();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
+        LayoutNode.RefreshNavigation(this);
     }
 
     private void ClickHandler(TabBarRadioButtonNode button) {
@@ -189,9 +192,33 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationUpdatable {
 
     /// <inheritdoc />
     public void UpdateNavigation(NavigationContext context) {
-        // todo: also this... there's a lot of these actually...
+        for (var index = 0; index < radioButtons.Count; index++) {
+            var button = radioButtons[index];
 
+            if (index > 0) {
+                button.NavLeft = radioButtons[index - 1].NavIndex;
+            }
 
+            if (index + 1 < radioButtons.Count) {
+                button.NavRight = radioButtons[index + 1].NavIndex;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public IEnumerable<NodeBase> NavigationChildren => radioButtons;
+
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+        if (orientation is LayoutOrientation.Vertical) {
+            foreach (var button in radioButtons) {
+                yield return button;
+            }
+            yield break;
+        }
+
+        if (radioButtons.Count is not 0) {
+            yield return end ? radioButtons[^1] : radioButtons[0];
+        }
     }
 
     private void BuildTimelines() {

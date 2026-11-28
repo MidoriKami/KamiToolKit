@@ -14,17 +14,19 @@ public class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, Terri
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => {
-            var placeName = option.PlaceName.ValueNullable?.Name.ToString();
-            if (placeName is not null && searchRegex.IsMatch(placeName)) return true;
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => {
+                var placeName = option.PlaceName.ValueNullable?.Name.ToString();
+                if (placeName is not null && searchRegex.IsMatch(placeName)) return true;
 
-            if (option.ContentFinderCondition.RowId is not 0) {
-                var dutyName = option.ContentFinderCondition.ValueNullable?.Name.ToString();
-                if (dutyName is not null && searchRegex.IsMatch(dutyName)) return true;
-            }
+                if (option.ContentFinderCondition.RowId is not 0) {
+                    var dutyName = option.ContentFinderCondition.ValueNullable?.Name.ToString();
+                    if (dutyName is not null && searchRegex.IsMatch(dutyName)) return true;
+                }
 
-            return false;
-        }).ToList();
+                return false;
+            }),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

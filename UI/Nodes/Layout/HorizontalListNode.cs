@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Linq;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
 
@@ -89,6 +91,10 @@ public class HorizontalListNode : LayoutNode, IHorizontalListNode {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        // todo: this as well
+        LinkAdjacentNavigationGroups(LayoutOrientation.Horizontal);
     }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
+        => GetSequentialNavigationBoundaryTargets(LayoutOrientation.Horizontal, orientation, end);
 }

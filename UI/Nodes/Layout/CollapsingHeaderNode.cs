@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Nodes;
 using Lumina.Text.ReadOnly;
 
@@ -131,8 +135,22 @@ public class CollapsingHeaderNode : LayoutNode, ICollapsingHeaderNode {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        // todo: this as well
+        LinkAdjacentNavigationGroups(LayoutOrientation.Vertical);
     }
+
+    /// <inheritdoc />
+    public override IEnumerable<NodeBase> NavigationChildren {
+        get {
+            yield return ToggleableHeaderNode;
+            foreach (var node in NodeList) {
+                yield return node;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
+        => GetSequentialNavigationBoundaryTargets(LayoutOrientation.Vertical, orientation, end);
 
     /// <summary>
     /// Calculates the height of the node when not collapsed, based on the header and child nodes.

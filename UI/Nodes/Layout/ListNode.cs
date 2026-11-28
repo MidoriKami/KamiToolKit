@@ -2,10 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Client.System.Input;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Layout;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.UI.Nodes.Components;
 using Lumina.Data.Parsing.Uld;
@@ -21,7 +23,7 @@ namespace KamiToolKit.UI.Nodes.Layout;
 /// </summary>
 /// <typeparam name="T">The data model to use.</typeparam>
 /// <typeparam name="TU">The view to render the data models data.</typeparam>
-public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, INavigationUpdatable where TU : ListItemNode<T>, IListItemNode, new() {
+public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, INavigationChildren, INavigationUpdatable where TU : ListItemNode<T>, IListItemNode, new() {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
@@ -121,7 +123,40 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
     /// <inheritdoc/>
     public void UpdateNavigation(NavigationContext context) {
-        // todo: this and stuff
+        var rows = nodeList.Select(row => GetNavigationTargets(row).ToArray()).ToArray();
+
+        for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+            var targets = rows[rowIndex];
+
+            for (var targetIndex = 0; targetIndex < targets.Length; targetIndex++) {
+                var target = targets[targetIndex];
+                target.NavLeft = targetIndex is 0 ? (byte)0 : targets[targetIndex - 1].NavIndex;
+                target.NavRight = targetIndex + 1 == targets.Length ? (byte)0 : targets[targetIndex + 1].NavIndex;
+                target.NavUp = GetAdjacentRowIndex(rows, rowIndex - 1, targetIndex);
+                target.NavDown = GetAdjacentRowIndex(rows, rowIndex + 1, targetIndex);
+            }
+        }
+    }
+
+    IEnumerable<NodeBase> INavigationChildren.NavigationChildren => nodeList;
+
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+        var rows = nodeList.Select(row => GetNavigationTargets(row).ToArray()).ToArray();
+
+        if (orientation is LayoutOrientation.Vertical) {
+            if (rows.Length is 0) yield break;
+
+            var targets = end ? rows[^1] : rows[0];
+            foreach (var target in targets) {
+                yield return target;
+            }
+            yield break;
+        }
+
+        foreach (var targets in rows) {
+            if (targets.Length is 0) continue;
+            yield return end ? targets[^1] : targets[0];
+        }
     }
 
     /// <inheritdoc/>
@@ -243,12 +278,24 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             };
 
             node.OnStateChanged = _ => {
-                if (node.ItemData is not null) {
-                    OnItemStateChanged?.Invoke(node, node.ItemData);
+                if (node.ItemData is not { } itemData) return;
+
+                var wasSelected = node.IsSelected;
+                var selectionWasDisabled = !node.EnableSelection;
+                OnItemStateChanged?.Invoke(node, itemData);
+
+                if (!wasSelected && selectionWasDisabled) {
+                    node.OnClick?.Invoke(node);
                 }
             };
 
             node.AttachNode(this);
+            foreach (var target in GetNavigationTargets(node)) {
+                if (target is not NodeBase targetNode) continue;
+
+                targetNode.AddEvent(AtkEventType.InputReceived, (thisPtr, eventType, eventParam, atkEvent, atkEventData) =>
+                    OnNavigationInput(node, eventType, atkEvent, atkEventData));
+            }
             nodeList.Add(node);
         }
     }
@@ -328,6 +375,67 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         }
 
         atkEvent->SetEventIsHandled();
+    }
+
+    private static byte GetAdjacentRowIndex(INavigationTarget[][] rows, int rowIndex, int targetIndex) {
+        if (rowIndex < 0 || rowIndex >= rows.Length || rows[rowIndex].Length is 0) return 0;
+
+        var rowTargets = rows[rowIndex];
+        return rowTargets[Math.Min(targetIndex, rowTargets.Length - 1)].NavIndex;
+    }
+
+    private void OnNavigationInput(TU node, AtkEventType eventType, AtkEvent* atkEvent, AtkEventData* atkEventData) {
+        if (eventType is not AtkEventType.InputReceived) return;
+
+        var inputId = (InputId)atkEventData->InputData.InputId;
+        if (inputId is not (InputId.LEFT or InputId.RIGHT or InputId.UP or InputId.DOWN)) return;
+
+        if (atkEventData->InputData.State is InputState.Down && ScrollForNavigation(node, inputId, atkEvent)) return;
+        if (atkEventData->InputData.State is not InputState.Up) return;
+        if (node.ItemData is null || node.IsSelected || !node.EnableSelection) return;
+
+        node.OnClick?.Invoke(node);
+    }
+
+    private bool ScrollForNavigation(TU node, InputId inputId, AtkEvent* atkEvent) {
+        var rowIndex = nodeList.IndexOf(node);
+        if (inputId is InputId.UP && rowIndex is 0 && scrollPosition > 0) {
+            scrollPosition--;
+        }
+        else if (inputId is InputId.DOWN && rowIndex == nodeList.Count - 1 && scrollPosition < Options.Count - nodeCount) {
+            scrollPosition++;
+        }
+        else {
+            return false;
+        }
+
+        ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
+        PopulateNodes();
+        atkEvent->SetEventIsHandled();
+
+        if (ParentAddon is not null) {
+            ParentAddon->UpdateCollisionNodeList(false);
+        }
+
+        if (node.ItemData is not null && !node.IsSelected && node.EnableSelection) {
+            node.OnClick?.Invoke(node);
+        }
+
+        return true;
+    }
+
+    private static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase node) {
+        if (node is INavigationTarget target) {
+            yield return target;
+            yield break;
+        }
+
+        var children = node is INavigationChildren navigationChildren ? navigationChildren.NavigationChildren : node.ChildNodes;
+        foreach (var child in children) {
+            foreach (var childTarget in GetNavigationTargets(child)) {
+                yield return childTarget;
+            }
+        }
     }
 
 

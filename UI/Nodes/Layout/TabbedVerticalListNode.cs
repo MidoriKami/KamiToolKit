@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
@@ -156,8 +158,12 @@ public class TabbedVerticalListNode : LayoutNode, IStretchWidth {
 
     /// <inheritdoc />
     protected override void OnNavigationUpdate(NavigationContext context) {
-        // todo: this as well
+        LinkAdjacentNavigationGroups(LayoutOrientation.Vertical);
     }
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
+        => GetSequentialNavigationBoundaryTargets(LayoutOrientation.Vertical, orientation, end);
 
     /// <summary>
     /// Calculates the height needed to fit all visible child nodes when FitContents is enabled.
