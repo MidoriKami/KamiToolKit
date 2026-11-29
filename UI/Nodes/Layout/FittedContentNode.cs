@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Numerics;
 using KamiToolKit.Core.Enums;
@@ -31,26 +30,16 @@ public sealed class FittedContentNode : LayoutNode, ILayoutFiller {
     }
 
     /// <inheritdoc />
-    protected override void OnNavigationUpdate(NavigationContext context) { }
+    protected override void OnNavigationUpdate() { }
 
     /// <inheritdoc />
-    protected override void AssignNavigationIndices(NavigationContext context) {
-        var startIndex = context.CurrentIndex;
-        var nextIndex = startIndex;
-
-        foreach (var node in Nodes) {
-            var branchContext = new NavigationContext { CurrentIndex = startIndex };
-            AssignNavigationIndex(node, branchContext);
-            nextIndex = Math.Max(nextIndex, branchContext.CurrentIndex);
-        }
-
-        context.CurrentIndex = nextIndex;
-    }
+    protected override void AssignNavigationIndices(ref int currentIndex)
+        => AssignNavigationIndicesForAlternatives(Nodes, ref currentIndex);
 
     /// <inheritdoc />
-    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge) {
         foreach (var node in Nodes) {
-            foreach (var target in GetNavigationTargets(node, orientation, end)) {
+            foreach (var target in NavigationTree.GetNavigationTargets(node, edge)) {
                 yield return target;
             }
         }

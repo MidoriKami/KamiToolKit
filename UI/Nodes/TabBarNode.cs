@@ -6,7 +6,6 @@ using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
 using KamiToolKit.Services.Timelines;
 using KamiToolKit.UI.Nodes.Layout;
@@ -78,7 +77,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         button.Dispose();
         radioButtons.Remove(button);
         UpdateLayout();
-        LayoutNode.RefreshNavigation(this);
+        NavigationTree.RefreshNavigation(this);
     }
 
     /// <inheritdoc />
@@ -88,7 +87,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         }
 
         radioButtons.Clear();
-        LayoutNode.RefreshNavigation(this);
+        NavigationTree.RefreshNavigation(this);
     }
 
     /// <summary>
@@ -127,7 +126,6 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         }
 
         UpdateLayout();
-        LayoutNode.RefreshNavigation(this);
     }
 
     /// <inheritdoc />
@@ -151,7 +149,6 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         }
 
         UpdateLayout();
-        LayoutNode.RefreshNavigation(this);
     }
 
     private void ClickHandler(TabBarRadioButtonNode button) {
@@ -191,8 +188,8 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
     }
 
     /// <inheritdoc />
-    public void UpdateNavigation(NavigationContext context) {
-        for (var index = 0; index < radioButtons.Count; index++) {
+    public void UpdateNavigation() {
+        foreach (var index in Enumerable.Range(0, radioButtons.Count)) {
             var button = radioButtons[index];
 
             if (index > 0) {
@@ -208,8 +205,8 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
     /// <inheritdoc />
     public IEnumerable<NodeBase> NavigationChildren => radioButtons;
 
-    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
-        if (orientation is LayoutOrientation.Vertical) {
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationTargets(NavigationEdge edge) {
+        if (edge is NavigationEdge.Top or NavigationEdge.Bottom) {
             foreach (var button in radioButtons) {
                 yield return button;
             }
@@ -217,7 +214,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         }
 
         if (radioButtons.Count is not 0) {
-            yield return end ? radioButtons[^1] : radioButtons[0];
+            yield return edge is NavigationEdge.Right ? radioButtons[^1] : radioButtons[0];
         }
     }
 

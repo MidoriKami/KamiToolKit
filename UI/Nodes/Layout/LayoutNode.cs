@@ -16,6 +16,11 @@ namespace KamiToolKit.UI.Nodes.Layout;
 /// </summary>
 public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren {
 
+    private bool isUpdatingLayout;
+    private bool layoutDirty;
+    private bool suppressRecalculateLayout;
+    private Vector2 lastLayoutSize;
+
     /// <inheritdoc/>
     public virtual bool ClipContents {
         get => NodeFlags.HasFlag(NodeFlags.Clip);
@@ -67,8 +72,13 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
     /// <inheritdoc />
     public virtual IEnumerable<NodeBase> NavigationChildren => NodeList;
 
-    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
-        => GetNavigationBoundaryTargets(orientation, end);
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationTargets(NavigationEdge edge)
+        => GetNavigationTargets(edge);
+
+    /// <summary>
+    /// Gets the focusable targets along one outer edge of this layout.
+    /// </summary>
+    protected abstract IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge);
 
     /// <summary>
     /// Updates the contained layout. Subclasses should override <see cref="DoUpdateLayout"/>
@@ -86,18 +96,39 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
         isUpdatingLayout = true;
         try {
             DoUpdateLayout();
+
+            // If a nested call marked us dirty, do one more pass to propagate the changes.
+            if (layoutDirty) {
+                layoutDirty = false;
+                DoUpdateLayout();
+            }
         }
         finally {
             isUpdatingLayout = false;
         }
 
-        // If a nested call marked us dirty, do one more pass to propagate the changes.
-        if (layoutDirty) {
-            layoutDirty = false;
-            DoUpdateLayout();
-        }
+        NavigationTree.RefreshNavigation(this);
+    }
 
-        RefreshNavigation(this);
+    /// <summary>
+    /// Automatically updates the layout when this node's size changes.
+    /// </summary>
+    protected override void OnSizeChanged() {
+        base.OnSizeChanged();
+
+        // Only update layout if the size has actually changed, to prevent unnecessary updates.
+        if (Size != lastLayoutSize) {
+            lastLayoutSize = Size;
+            UpdateLayout();
+        }
+    }
+
+    /// <summary>
+    /// Temporarily suppresses layout recalculation while performing batch operations.
+    /// </summary>
+    protected ScopeGuard SuppressLayoutRecalculation() {
+        suppressRecalculateLayout = true;
+        return new ScopeGuard(() => suppressRecalculateLayout = false);
     }
 
     /// <summary>
@@ -248,59 +279,61 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
     /// <summary>
     /// Invoked when this layout needs to update its navigation layout.
     /// </summary>
-    protected abstract void OnNavigationUpdate(NavigationContext context);
+    protected abstract void OnNavigationUpdate();
 
-    internal static void RefreshNavigation(NodeBase node) {
-        var root = node as LayoutNode;
-        for (var parent = node.ParentNode; parent is not null; parent = parent.ParentNode) {
-            if (parent is LayoutNode layout) {
-                root = layout;
-            }
-        }
+    internal bool IsNavigationRefreshSuppressed => isUpdatingLayout || suppressRecalculateLayout;
 
-        if (root is null) return;
-
-        root.AssignNavigationIndices(new NavigationContext { CurrentIndex = 1 });
-        root.UpdateNavigationLinks(new NavigationContext());
+    internal void TryRefreshNavigation(NodeBase originatingNode) {
+        var currentIndex = 1;
+        AssignNavigationIndices(ref currentIndex);
+        UpdateNavigationLinks(this);
     }
 
     /// <summary>
     /// Assigns indices to this layout's component targets.
     /// </summary>
-    protected virtual void AssignNavigationIndices(NavigationContext context) {
+    protected virtual void AssignNavigationIndices(ref int currentIndex) {
         foreach (var node in NavigationChildren) {
-            AssignNavigationIndex(node, context);
+            AssignNavigationIndex(node, ref currentIndex);
         }
     }
 
     /// <summary>
     /// Assigns indices to a node and its navigable descendants.
     /// </summary>
-    protected static void AssignNavigationIndex(NodeBase node, NavigationContext context) {
+    protected static void AssignNavigationIndex(NodeBase node, ref int currentIndex) {
         if (node is INavigationTarget target) {
-            target.NavIndex = (byte)context.CurrentIndex++;
+            target.NavIndex = (byte)currentIndex++;
             return;
         }
 
         if (node is LayoutNode layout) {
-            layout.AssignNavigationIndices(context);
+            layout.AssignNavigationIndices(ref currentIndex);
             return;
         }
 
-        foreach (var child in GetNavigationChildren(node)) {
-            AssignNavigationIndex(child, context);
+        foreach (var child in NavigationTree.GetNavigationChildren(node)) {
+            AssignNavigationIndex(child, ref currentIndex);
         }
     }
 
-    private void UpdateNavigationLinks(NavigationContext context) {
-        foreach (var node in NavigationChildren) {
-            UpdateNavigationNode(node, context);
+    /// <summary>
+    /// Assigns the same index range to each mutually exclusive child branch.
+    /// </summary>
+    protected static void AssignNavigationIndicesForAlternatives(IEnumerable<NodeBase> nodes, ref int currentIndex) {
+        var startIndex = currentIndex;
+        var nextIndex = startIndex;
+
+        foreach (var node in nodes) {
+            var branchIndex = startIndex;
+            AssignNavigationIndex(node, ref branchIndex);
+            nextIndex = Math.Max(nextIndex, branchIndex);
         }
 
-        OnNavigationUpdate(context);
+        currentIndex = nextIndex;
     }
 
-    private static void UpdateNavigationNode(NodeBase node, NavigationContext context) {
+    private static void UpdateNavigationLinks(NodeBase node) {
         if (node is INavigationTarget target) {
             target.NavLeft = 0;
             target.NavRight = 0;
@@ -309,172 +342,15 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
             return;
         }
 
+        foreach (var child in NavigationTree.GetNavigationChildren(node)) {
+            UpdateNavigationLinks(child);
+        }
+
         if (node is LayoutNode layout) {
-            layout.UpdateNavigationLinks(context);
-            return;
+            layout.OnNavigationUpdate();
         }
-
-        foreach (var child in GetNavigationChildren(node)) {
-            UpdateNavigationNode(child, context);
-        }
-
-        if (node is INavigationUpdatable updatable) {
-            updatable.UpdateNavigation(context);
+        else if (node is INavigationUpdatable updatable) {
+            updatable.UpdateNavigation();
         }
     }
-
-    /// <summary>
-    /// Gets the focusable targets along one outer edge of this layout.
-    /// </summary>
-    protected virtual IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
-        var nodes = NavigationChildren;
-        if (end) {
-            nodes = nodes.Reverse();
-        }
-
-        foreach (var node in nodes) {
-            var targets = GetNavigationTargets(node, orientation, end).ToArray();
-            if (targets.Length is 0) continue;
-
-            foreach (var target in targets) {
-                yield return target;
-            }
-
-            yield break;
-        }
-    }
-
-    /// <summary>
-    /// Gets navigation boundaries for a sequential layout.
-    /// </summary>
-    protected IEnumerable<INavigationTarget> GetSequentialNavigationBoundaryTargets(LayoutOrientation layoutOrientation, LayoutOrientation orientation, bool end) {
-        if (orientation != layoutOrientation) {
-            foreach (var node in NavigationChildren) {
-                foreach (var target in GetNavigationTargets(node, orientation, end)) {
-                    yield return target;
-                }
-            }
-            yield break;
-        }
-
-        var nodes = NavigationChildren;
-        if (end) {
-            nodes = nodes.Reverse();
-        }
-
-        foreach (var node in nodes) {
-            var targets = GetNavigationTargets(node, orientation, end).ToArray();
-            if (targets.Length is 0) continue;
-
-            foreach (var target in targets) {
-                yield return target;
-            }
-
-            yield break;
-        }
-    }
-
-    /// <summary>
-    /// Gets the focusable targets along one outer edge of a node.
-    /// </summary>
-    protected static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase node, LayoutOrientation orientation, bool end) {
-        if (node is INavigationTarget target) {
-            if (target.NavIndex is not 0) {
-                yield return target;
-            }
-            yield break;
-        }
-
-        if (node is INavigationChildren navigationChildren) {
-            foreach (var childTarget in navigationChildren.GetNavigationBoundaryTargets(orientation, end)) {
-                yield return childTarget;
-            }
-            yield break;
-        }
-
-        foreach (var child in GetNavigationChildren(node)) {
-            foreach (var childTarget in GetNavigationTargets(child, orientation, end)) {
-                yield return childTarget;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Connects adjacent child groups along this layout's primary axis.
-    /// </summary>
-    protected void LinkAdjacentNavigationGroups(LayoutOrientation orientation) {
-        var groups = NavigationChildren.Select(node => (
-                Start: GetNavigationTargets(node, orientation, false).ToArray(),
-                End: GetNavigationTargets(node, orientation, true).ToArray()))
-            .Where(group => group.Start.Length is not 0 || group.End.Length is not 0)
-            .ToArray();
-
-        for (var i = 0; i + 1 < groups.Length; i++) {
-            var group = groups[i];
-            var next = groups[i + 1];
-            if (group.End.Length is 0 || next.Start.Length is 0) continue;
-
-            foreach (var target in group.End) {
-                if (orientation is LayoutOrientation.Horizontal) {
-                    target.NavRight = next.Start[0].NavIndex;
-                }
-                else {
-                    target.NavDown = next.Start[0].NavIndex;
-                }
-            }
-
-            foreach (var target in next.Start) {
-                if (orientation is LayoutOrientation.Horizontal) {
-                    target.NavLeft = group.End[0].NavIndex;
-                }
-                else {
-                    target.NavUp = group.End[0].NavIndex;
-                }
-            }
-        }
-    }
-
-    private static IEnumerable<NodeBase> GetNavigationChildren(NodeBase node)
-        => node is INavigationChildren navigationChildren ? navigationChildren.NavigationChildren : node.ChildNodes;
-
-    /// <summary>
-    /// Whether a layout update is currently in progress.
-    /// </summary>
-    private bool isUpdatingLayout;
-
-    /// <summary>
-    /// Set when a nested UpdateLayout call needs the parent to update again after completion.
-    /// </summary>
-    private bool layoutDirty;
-
-    /// <summary>
-    /// Whether layout recalculation is currently suppressed during batch operations.
-    /// </summary>
-    private bool suppressRecalculateLayout;
-
-    /// <summary>
-    /// Temporarily suppresses layout recalculation while performing batch operations.
-    /// </summary>
-    protected ScopeGuard SuppressLayoutRecalculation() {
-        suppressRecalculateLayout = true;
-        return new ScopeGuard(() => suppressRecalculateLayout = false);
-    }
-
-    /// <summary>
-    /// Automatically updates the layout when this node's size changes.
-    /// </summary>
-    protected override void OnSizeChanged() {
-        base.OnSizeChanged();
-
-        // Only update layout if the size has actually changed, to prevent unnecessary updates.
-        if (Size != lastLayoutSize) {
-            lastLayoutSize = Size;
-            UpdateLayout();
-        }
-    }
-
-    /// <summary>
-    /// The last size that triggered a layout update.
-    /// </summary>
-    private Vector2 lastLayoutSize;
 }

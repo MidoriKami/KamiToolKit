@@ -9,7 +9,7 @@ namespace KamiToolKit.Internal.Classes;
 /// <code>
 /// IPluginLog.Get().Debug(...);
 /// </code>
-internal static class ServiceExtension {
+internal static class DalamudServices {
 
     /// <summary>
     /// Static class to hold the instance reference.

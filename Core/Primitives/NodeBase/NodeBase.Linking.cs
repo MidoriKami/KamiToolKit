@@ -109,7 +109,8 @@ public abstract unsafe partial class NodeBase {
         // We are attaching to an addon directly, start id at base id.
         var nextId = NodeIdBase;
         SetNodeIds(this, ref nextId);
-        LayoutNode.RefreshNavigation(this);
+
+        NavigationTree.RefreshNavigation(this);
     }
 
     private void PerformManagedAttach(NodeBase? targetNode, NodePosition targetPosition) {
@@ -145,7 +146,11 @@ public abstract unsafe partial class NodeBase {
         // We are attaching to an existing NodeBase,
         // find the max id for that nodes tree, and then adjust our child ids.
         AdjustChildNodeIdsFromParent();
-        LayoutNode.RefreshNavigation(this);
+
+        // LayoutNode's managed add path refreshes navigation after its layout update.
+        if (targetNode is not LayoutNode) {
+            NavigationTree.RefreshNavigation(this);
+        }
     }
 
     private void PerformNativeAttach(AtkResNode* targetNode, NodePosition targetPosition) {

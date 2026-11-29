@@ -10,6 +10,7 @@ using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.UI.Nodes.Components;
+using KamiToolKit.UI.Nodes.Simplified;
 using Lumina.Data.Parsing.Uld;
 using Lumina.Text.ReadOnly;
 
@@ -122,13 +123,13 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     public bool AllowMultipleSelection { get; set; }
 
     /// <inheritdoc/>
-    public void UpdateNavigation(NavigationContext context) {
-        var rows = nodeList.Select(row => GetNavigationTargets(row).ToArray()).ToArray();
+    public void UpdateNavigation() {
+        var rows = nodeList.Select(row => NavigationTree.GetNavigationTargets(row).ToArray()).ToArray();
 
-        for (var rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+        foreach (var rowIndex in Enumerable.Range(0, rows.Length)) {
             var targets = rows[rowIndex];
 
-            for (var targetIndex = 0; targetIndex < targets.Length; targetIndex++) {
+            foreach (var targetIndex in Enumerable.Range(0, targets.Length)) {
                 var target = targets[targetIndex];
                 target.NavLeft = targetIndex is 0 ? (byte)0 : targets[targetIndex - 1].NavIndex;
                 target.NavRight = targetIndex + 1 == targets.Length ? (byte)0 : targets[targetIndex + 1].NavIndex;
@@ -140,13 +141,13 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
     IEnumerable<NodeBase> INavigationChildren.NavigationChildren => nodeList;
 
-    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
-        var rows = nodeList.Select(row => GetNavigationTargets(row).ToArray()).ToArray();
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationTargets(NavigationEdge edge) {
+        var rows = nodeList.Select(row => NavigationTree.GetNavigationTargets(row).ToArray()).ToArray();
 
-        if (orientation is LayoutOrientation.Vertical) {
+        if (edge is NavigationEdge.Top or NavigationEdge.Bottom) {
             if (rows.Length is 0) yield break;
 
-            var targets = end ? rows[^1] : rows[0];
+            var targets = edge is NavigationEdge.Bottom ? rows[^1] : rows[0];
             foreach (var target in targets) {
                 yield return target;
             }
@@ -155,7 +156,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
         foreach (var targets in rows) {
             if (targets.Length is 0) continue;
-            yield return end ? targets[^1] : targets[0];
+            yield return edge is NavigationEdge.Right ? targets[^1] : targets[0];
         }
     }
 
@@ -199,7 +200,6 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
         PopulateNodes();
         RecalculateScroll();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
     }
 
     /// <summary>
@@ -290,13 +290,30 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             };
 
             node.AttachNode(this);
-            foreach (var target in GetNavigationTargets(node)) {
-                if (target is not NodeBase targetNode) continue;
-
-                targetNode.AddEvent(AtkEventType.InputReceived, (thisPtr, eventType, eventParam, atkEvent, atkEventData) =>
-                    OnNavigationInput(node, eventType, atkEvent, atkEventData));
-            }
             nodeList.Add(node);
+
+            SetupNodeNavigation(node);
+        }
+    }
+
+    private void SetupNodeNavigation(TU node) {
+        var navigationTargets = NavigationTree.GetNavigationTargets(node).ToArray();
+        if (navigationTargets.Length is 0) {
+
+            var navigationTarget = new SimpleComponentNode {
+                Size = node.Size,
+            };
+
+            navigationTarget.CollisionNode.RemoveNodeFlags(NodeFlags.HasCollision, NodeFlags.RespondToMouse);
+            navigationTarget.AttachNode(node);
+            navigationTargets = [navigationTarget];
+        }
+
+        foreach (var target in navigationTargets) {
+            if (target is not NodeBase targetNode) continue;
+
+            targetNode.AddEvent(AtkEventType.InputReceived, (_, eventType, _, atkEvent, atkEventData) =>
+                OnNavigationInput(node, eventType, atkEvent, atkEventData));
         }
     }
 
@@ -355,7 +372,6 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     private void OnScrollUpdate(int newPosition) {
         scrollPosition = (int)(newPosition / (itemHeight + ItemSpacing));
         PopulateNodes();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
 
         if (ParentAddon is not null) {
             ParentAddon->UpdateCollisionNodeList(false);
@@ -368,7 +384,6 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
         ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
         PopulateNodes();
-        // LayoutNode.RefreshNavigation(this); // todo: this?
 
         if (ParentAddon is not null) {
             ParentAddon->UpdateCollisionNodeList(false);
@@ -399,6 +414,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
     private bool ScrollForNavigation(TU node, InputId inputId, AtkEvent* atkEvent) {
         var rowIndex = nodeList.IndexOf(node);
+
         if (inputId is InputId.UP && rowIndex is 0 && scrollPosition > 0) {
             scrollPosition--;
         }
@@ -417,31 +433,15 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             ParentAddon->UpdateCollisionNodeList(false);
         }
 
-        if (node.ItemData is not null && !node.IsSelected && node.EnableSelection) {
+        if (node.ItemData is not null && node is { IsSelected: false, EnableSelection: true }) {
             node.OnClick?.Invoke(node);
         }
 
         return true;
     }
 
-    private static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase node) {
-        if (node is INavigationTarget target) {
-            yield return target;
-            yield break;
-        }
-
-        var children = node is INavigationChildren navigationChildren ? navigationChildren.NavigationChildren : node.ChildNodes;
-        foreach (var child in children) {
-            foreach (var childTarget in GetNavigationTargets(child)) {
-                yield return childTarget;
-            }
-        }
-    }
-
-
     private readonly List<TU> nodeList = [];
     private readonly float itemHeight;
     private int scrollPosition;
     private int nodeCount;
-
 }

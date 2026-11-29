@@ -1,5 +1,3 @@
-using KamiToolKit.Core.Layout;
-
 namespace KamiToolKit.Core.Interfaces;
 
 /// <summary>
@@ -8,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces;
 public interface INavigationUpdatable {
 
     /// <summary>
-    /// Updates navigation using the shared index allocator and directional destinations in the context.
+    /// Updates this node's local navigation links.
     /// </summary>
-    void UpdateNavigation(NavigationContext context);
+    void UpdateNavigation();
 }

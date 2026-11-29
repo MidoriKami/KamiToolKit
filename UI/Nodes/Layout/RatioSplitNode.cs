@@ -4,7 +4,6 @@ using System.Linq;
 using System.Numerics;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
 
 namespace KamiToolKit.UI.Nodes.Layout;
@@ -91,17 +90,16 @@ public class RatioSplitNode : HorizontalListNode, IRatioSplitNode {
     }
 
     /// <inheritdoc />
-    protected override void OnNavigationUpdate(NavigationContext context) {
-        base.OnNavigationUpdate(context);
+    protected override void OnNavigationUpdate() {
+        base.OnNavigationUpdate();
 
         if (NodeList.Count < 2) return;
 
-        var leftEntry = GetNavigationTargets(NodeList[0], LayoutOrientation.Horizontal, false).FirstOrDefault();
+        var leftEntry = NavigationTree.GetNavigationTargets(NodeList[0], NavigationEdge.Left).FirstOrDefault();
         if (leftEntry is null) return;
 
-        foreach (var target in GetNavigationTargets(NodeList[1], LayoutOrientation.Horizontal, false)) {
+        foreach (var target in NavigationTree.GetNavigationTargets(NodeList[1], NavigationEdge.Left)) {
             target.NavLeft = leftEntry.NavIndex;
         }
     }
-
 }

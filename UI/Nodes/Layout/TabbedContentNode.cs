@@ -5,7 +5,6 @@ using System.Numerics;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Core.Layout;
 using KamiToolKit.Core.Primitives;
 using Lumina.Text.ReadOnly;
 
@@ -59,31 +58,32 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
     }
 
     /// <inheritdoc />
-    protected override void OnNavigationUpdate(NavigationContext context) {
+    protected override void OnNavigationUpdate() {
         var tabButtons = tabBarNode.NavigationChildren.OfType<INavigationTarget>().ToArray();
-        var pages = ContentNodes.Select(node => (
-                Top: GetNavigationTargets(node, LayoutOrientation.Vertical, false).ToArray(),
-                Bottom: GetNavigationTargets(node, LayoutOrientation.Vertical, true).ToArray()))
+
+        var navTargets = ContentNodes
+            .Select(node => NavigationTree.GetNavigationTargets(node, NavigationEdge.Top).ToArray())
             .ToArray();
 
-        var pageEntry = pages.SelectMany(page => page.Top).FirstOrDefault()?.NavIndex ?? 0;
+        var pageEntry = navTargets.SelectMany(page => page).FirstOrDefault()?.NavIndex ?? 0;
+
         foreach (var button in tabButtons) {
             button.NavDown = pageEntry;
         }
 
-        for (var index = 0; index < Math.Min(tabButtons.Length, pages.Length); index++) {
-            foreach (var target in pages[index].Top) {
-                target.NavUp = tabButtons[index].NavIndex;
+        foreach (var (button, pageTargets) in tabButtons.Zip(navTargets)) {
+            foreach (var target in pageTargets) {
+                target.NavUp = button.NavIndex;
             }
         }
     }
 
     /// <inheritdoc />
-    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end) {
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge) {
         var tabButtons = tabBarNode.NavigationChildren.OfType<INavigationTarget>().ToArray();
 
-        if (orientation is LayoutOrientation.Vertical) {
-            if (!end) {
+        if (edge is NavigationEdge.Top or NavigationEdge.Bottom) {
+            if (edge is NavigationEdge.Top) {
                 foreach (var button in tabButtons) {
                     yield return button;
                 }
@@ -91,7 +91,7 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
             }
 
             foreach (var node in ContentNodes) {
-                foreach (var target in GetNavigationTargets(node, orientation, end)) {
+                foreach (var target in NavigationTree.GetNavigationTargets(node, edge)) {
                     yield return target;
                 }
             }
@@ -99,29 +99,20 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
         }
 
         if (tabButtons.Length is not 0) {
-            yield return end ? tabButtons[^1] : tabButtons[0];
+            yield return edge is NavigationEdge.Right ? tabButtons[^1] : tabButtons[0];
         }
 
         foreach (var node in ContentNodes) {
-            foreach (var target in GetNavigationTargets(node, orientation, end)) {
+            foreach (var target in NavigationTree.GetNavigationTargets(node, edge)) {
                 yield return target;
             }
         }
     }
 
     /// <inheritdoc />
-    protected override void AssignNavigationIndices(NavigationContext context) {
-        AssignNavigationIndex(tabBarNode, context);
-
-        var startIndex = context.CurrentIndex;
-        var nextIndex = startIndex;
-        foreach (var node in ContentNodes) {
-            var branchContext = new NavigationContext { CurrentIndex = startIndex };
-            AssignNavigationIndex(node, branchContext);
-            nextIndex = Math.Max(nextIndex, branchContext.CurrentIndex);
-        }
-
-        context.CurrentIndex = nextIndex;
+    protected override void AssignNavigationIndices(ref int currentIndex) {
+        AssignNavigationIndex(tabBarNode, ref currentIndex);
+        AssignNavigationIndicesForAlternatives(ContentNodes, ref currentIndex);
     }
 
     /// <inheritdoc />

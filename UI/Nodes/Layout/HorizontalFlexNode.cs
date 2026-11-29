@@ -3,7 +3,6 @@ using System.Linq;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Core.Layout;
 
 namespace KamiToolKit.UI.Nodes.Layout;
 
@@ -63,11 +62,10 @@ public class HorizontalFlexNode : LayoutNode, IHorizontalFlexNode {
     }
 
     /// <inheritdoc />
-    protected override void OnNavigationUpdate(NavigationContext context) {
-        LinkAdjacentNavigationGroups(LayoutOrientation.Horizontal);
-    }
+    protected override void OnNavigationUpdate()
+        => NavigationTree.LinkAdjacentNavigationGroups(NavigationChildren, LayoutOrientation.Horizontal);
 
     /// <inheritdoc />
-    protected override IEnumerable<INavigationTarget> GetNavigationBoundaryTargets(LayoutOrientation orientation, bool end)
-        => GetSequentialNavigationBoundaryTargets(LayoutOrientation.Horizontal, orientation, end);
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge)
+        => NavigationTree.GetSequentialTargets(NavigationChildren, LayoutOrientation.Horizontal, edge);
 }
