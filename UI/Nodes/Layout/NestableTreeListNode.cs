@@ -349,7 +349,7 @@ public class NestableTreeListNode<T, TU> : ResNode, INestableTreeListNode<T, TU>
                         headerNode.Height = 28.0f;
                         headerNode.String = row.Header;
                         headerNode.IsVisible = true;
-                        headerNode.IsCollapsed = CollapsedEntries.Contains(row.Path);
+                        headerNode.SetCollapsed(CollapsedEntries.Contains(row.Path), false);
                         headerNode.Y = position;
                         break;
 

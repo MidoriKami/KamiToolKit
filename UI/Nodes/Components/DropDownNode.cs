@@ -248,6 +248,18 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
     }
 
     /// <inheritdoc/>
+    public void SetCollapsed(bool isCollapsed, bool playSoundEffect = true) {
+        if (!IsEnabled) return;
+
+        if (isCollapsed) {
+            Collapse(playSoundEffect);
+        }
+        else {
+            Uncollapse(playSoundEffect);
+        }
+    }
+
+    /// <inheritdoc/>
     public Func<T, ReadOnlySeString>? GetLabelFunction { get; set; }
 
     /// <summary>

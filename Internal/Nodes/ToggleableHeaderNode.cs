@@ -120,11 +120,25 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
 
     /// <inheritdoc />
     public void Toggle(bool playSoundEffect = true) {
+        if (!IsEnabled) return;
+
         if (IsCollapsed) {
             Uncollapse(playSoundEffect);
         }
         else {
             Collapse(playSoundEffect);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetCollapsed(bool isCollapsed, bool playSoundEffect = true) {
+        if (!IsEnabled) return;
+
+        if (isCollapsed) {
+            Collapse(playSoundEffect);
+        }
+        else {
+            Uncollapse(playSoundEffect);
         }
     }
 
