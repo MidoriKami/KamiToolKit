@@ -167,6 +167,7 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         PopupContainerNode.RemoveDrawFlags(DrawFlags.RenderOnTop);
 
         PopupContainerNode.ClearFocus();
+        ClearPopupListNavigation();
 
         if (ParentAddon is not null) {
             ClearFocusable(ParentAddon);
@@ -203,6 +204,7 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
 
         PopupListNode.ResetScroll();
         UpdatePopupListSelection();
+        UpdatePopupListNavigation();
 
         PopupContainerNode.IsVisible = true;
         PopupContainerNode.AddDrawFlags(DrawFlags.RenderOnTop);
@@ -439,14 +441,10 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     private void UpdatePopupListNavigation() {
         var navigationTargets = NavigationTree.GetNavigationTargets(PopupListNode).ToList();
 
+        ClearPopupListNavigation();
+
         // Note, we start nav from 254 and work backwards, to prevent overlapping with already existing nav indexes.
         const int maxNavigationIndex = byte.MaxValue - 1;
-
-        PopupContainerNode.NavIndex = 0;
-        PopupContainerNode.NavLeft = 0;
-        PopupContainerNode.NavRight = 0;
-        PopupContainerNode.NavUp = 0;
-        PopupContainerNode.NavDown = 0;
         if (navigationTargets.Count is 0 or > maxNavigationIndex) return;
 
         var firstIndex = maxNavigationIndex - navigationTargets.Count + 1;
@@ -459,6 +457,22 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         PopupListNode.UpdateNavigation();
         PopupContainerNode.NavUp = navigationTargets[^1].NavIndex;
         PopupContainerNode.NavDown = navigationTargets[0].NavIndex;
+    }
+
+    private void ClearPopupListNavigation() {
+        PopupContainerNode.NavIndex = 0;
+        PopupContainerNode.NavLeft = 0;
+        PopupContainerNode.NavRight = 0;
+        PopupContainerNode.NavUp = 0;
+        PopupContainerNode.NavDown = 0;
+
+        foreach (var target in NavigationTree.GetNavigationTargets(PopupListNode)) {
+            target.NavIndex = 0;
+            target.NavLeft = 0;
+            target.NavRight = 0;
+            target.NavUp = 0;
+            target.NavDown = 0;
+        }
     }
 
     private void FocusFirstPopupListItem() {
