@@ -1,13 +1,15 @@
+using System.Collections.Generic;
 using System.Linq;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 
 namespace KamiToolKit.UI.Nodes.Layout;
 
 /// <summary>
-/// A horizontal <see cref="LayoutListNode"/> that will evenly divide its area among its children nodes.
+/// A horizontal <see cref="LayoutNode"/> that will evenly divide its area among its children nodes.
 /// </summary>
-public class HorizontalFlexNode : LayoutListNode, IHorizontalFlexNode {
+public class HorizontalFlexNode : LayoutNode, IHorizontalFlexNode {
 
     /// <inheritdoc />
     public FlexFlags AlignmentFlags { get; set; } = FlexFlags.FitContentHeight;
@@ -60,30 +62,10 @@ public class HorizontalFlexNode : LayoutListNode, IHorizontalFlexNode {
     }
 
     /// <inheritdoc />
-    protected override void OnUpdateControllerNav() {
-        var componentNodes = NodeList.OfType<Core.Primitives.ComponentNode.ComponentNode>().ToList();
-        if (componentNodes.Count is 0) return;
+    protected override void OnNavigationUpdate()
+        => NavigationTree.LinkAdjacentNavigationGroups(NavigationChildren, LayoutOrientation.Horizontal);
 
-        foreach (var (index, node) in componentNodes.Index()) {
-            node.NavIndex = index + NavIndex;
-            node.NavUp = NavUp;
-            node.NavDown = NavDown;
-
-            // First Element
-            if (index is 0) {
-                node.NavLeft = componentNodes.Count - 1 + NavIndex;
-            }
-            else {
-                node.NavLeft = index - 1 + NavIndex;
-            }
-
-            // Last Element
-            if (index == componentNodes.Count - 1) {
-                node.NavRight = NavIndex;
-            }
-            else {
-                node.NavRight = index + 1 + NavIndex;
-            }
-        }
-    }
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge)
+        => NavigationTree.GetSequentialTargets(NavigationChildren, LayoutOrientation.Horizontal, edge);
 }

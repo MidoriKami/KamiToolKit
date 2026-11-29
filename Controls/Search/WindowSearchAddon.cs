@@ -18,9 +18,10 @@ public class WindowSearchAddon : AbstractSearchAddon<Pointer<AtkUnitBase>, Windo
     public override unsafe List<Pointer<AtkUnitBase>> OptionsList {
         get => base.OptionsList;
         set {
-            base.OptionsList = value
-                .OrderByDescending(option => option.Value is not null && option.Value->IsVisible)
-                .ToList();
+            base.OptionsList = [
+                .. value
+                    .OrderByDescending(option => option.Value is not null && option.Value->IsVisible),
+            ];
         }
     }
 
@@ -28,12 +29,14 @@ public class WindowSearchAddon : AbstractSearchAddon<Pointer<AtkUnitBase>, Windo
     protected override unsafe void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => {
-            if (option.Value is null) return false;
-            if (searchRegex.IsMatch(option.Value->NameString)) return true;
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => {
+                if (option.Value is null) return false;
+                if (searchRegex.IsMatch(option.Value->NameString)) return true;
 
-            return false;
-        }).ToList();
+                return false;
+            }),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

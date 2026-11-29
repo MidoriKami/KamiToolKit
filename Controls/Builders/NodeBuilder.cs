@@ -11,12 +11,11 @@ using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Core.Layout;
-using KamiToolKit.Core.Primitives.NodeBase;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.UI.Nodes;
-using KamiToolKit.UI.Nodes.ComponentNode;
+using KamiToolKit.UI.Nodes.Components;
 using KamiToolKit.UI.Nodes.Layout;
 using Lumina.Text.ReadOnly;
-
 
 namespace KamiToolKit.Controls.Builders;
 

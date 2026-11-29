@@ -2,13 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Client.System.Input;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Layout;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Classes;
-using KamiToolKit.UI.Nodes.ComponentNode;
-using KamiToolKit.UI.Nodes.Parts;
+using KamiToolKit.UI.Nodes.Components;
+using KamiToolKit.UI.Nodes.Simplified;
 using Lumina.Data.Parsing.Uld;
 using Lumina.Text.ReadOnly;
 
@@ -22,17 +24,7 @@ namespace KamiToolKit.UI.Nodes.Layout;
 /// </summary>
 /// <typeparam name="T">The data model to use.</typeparam>
 /// <typeparam name="TU">The view to render the data models data.</typeparam>
-public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T, TU>, ILayoutFiller where TU : ListItemNode<T>, IListItemNode, new() {
-
-    /// <summary>
-    /// Not intended for public use, but it's here if you absolutely need it.
-    /// </summary>
-    public ListNavNode? UpwardsNavNode { get; private set; }
-
-    /// <summary>
-    /// Not intended for public use, but it's here if you absolutely need it.
-    /// </summary>
-    public ListNavNode? DownwardsNavNode { get; private set; }
+public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, INavigationChildren, INavigationUpdatable where TU : ListItemNode<T>, IListItemNode, new() {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
@@ -51,21 +43,6 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
 
     /// <inheritdoc/>
     public LayoutFill LayoutFill { get; set; } = LayoutFill.Horizontal;
-
-    /// <inheritdoc/>
-    public int NavIndex { get; set; }
-
-    /// <inheritdoc/>
-    public int NavLeft { get; set; }
-
-    /// <inheritdoc/>
-    public int NavRight { get; set; }
-
-    /// <inheritdoc/>
-    public int NavUp { get; set; }
-
-    /// <inheritdoc/>
-    public int NavDown { get; set; }
 
     /// <inheritdoc/>
     public bool ShowPlaceholderString { get; set; } = true;
@@ -146,6 +123,44 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
     public bool AllowMultipleSelection { get; set; }
 
     /// <inheritdoc/>
+    public void UpdateNavigation() {
+        var rows = nodeList.Select(row => NavigationTree.GetNavigationTargets(row).ToArray()).ToArray();
+
+        foreach (var rowIndex in Enumerable.Range(0, rows.Length)) {
+            var targets = rows[rowIndex];
+
+            foreach (var targetIndex in Enumerable.Range(0, targets.Length)) {
+                var target = targets[targetIndex];
+                target.NavLeft = targetIndex is 0 ? (byte)0 : targets[targetIndex - 1].NavIndex;
+                target.NavRight = targetIndex + 1 == targets.Length ? (byte)0 : targets[targetIndex + 1].NavIndex;
+                target.NavUp = GetAdjacentRowIndex(rows, rowIndex - 1, targetIndex);
+                target.NavDown = GetAdjacentRowIndex(rows, rowIndex + 1, targetIndex);
+            }
+        }
+    }
+
+    IEnumerable<NodeBase> INavigationChildren.NavigationChildren => nodeList;
+
+    IEnumerable<INavigationTarget> INavigationChildren.GetNavigationTargets(NavigationEdge edge) {
+        var rows = nodeList.Select(row => NavigationTree.GetNavigationTargets(row).ToArray()).ToArray();
+
+        if (edge is NavigationEdge.Top or NavigationEdge.Bottom) {
+            if (rows.Length is 0) yield break;
+
+            var targets = edge is NavigationEdge.Bottom ? rows[^1] : rows[0];
+            foreach (var target in targets) {
+                yield return target;
+            }
+            yield break;
+        }
+
+        foreach (var targets in rows) {
+            if (targets.Length is 0) continue;
+            yield return edge is NavigationEdge.Right ? targets[^1] : targets[0];
+        }
+    }
+
+    /// <inheritdoc/>
     public void ResetScroll() {
         scrollPosition = 0;
         ScrollBarNode.ScrollPosition = 0;
@@ -173,12 +188,6 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
 
     /// <inheritdoc/>
     public void FullRebuild() {
-        UpwardsNavNode?.Dispose();
-        UpwardsNavNode = null;
-
-        DownwardsNavNode?.Dispose();
-        DownwardsNavNode = null;
-
         foreach (var node in nodeList) {
             node.Dispose();
         }
@@ -187,23 +196,7 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
         scrollPosition = Math.Clamp(scrollPosition, 0, Math.Max(Options.Count - nodeCount, 0));
         SelectedOptions.Clear();
 
-        UpwardsNavNode = new ListNavNode {
-            Position = new Vector2(0.0f, 0.0f),
-            Size = new Vector2(Width, 4.0f),
-            OnUpNavReceived = OnUpNavReceived,
-            IsVisible = NavIndex is not 0,
-        };
-        UpwardsNavNode.AttachNode(this);
-
         RebuildNodeList();
-
-        DownwardsNavNode = new ListNavNode {
-            Position = new Vector2(0.0f, Height - 4.0f),
-            Size = new Vector2(Width, 4.0f),
-            OnDownNavReceived = OnDownNavReceived,
-            IsVisible = NavIndex is not 0,
-        };
-        DownwardsNavNode.AttachNode(this);
 
         PopulateNodes();
         RecalculateScroll();
@@ -260,9 +253,6 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
             node.Width = ScrollBarNode.Bounds.Left - 8.0f;
         }
 
-        UpwardsNavNode?.Width = Width;
-        DownwardsNavNode?.Width = Width;
-
         RecalculateScroll();
     }
 
@@ -288,13 +278,42 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
             };
 
             node.OnStateChanged = _ => {
-                if (node.ItemData is not null) {
-                    OnItemStateChanged?.Invoke(node, node.ItemData);
+                if (node.ItemData is not { } itemData) return;
+
+                var wasSelected = node.IsSelected;
+                var selectionWasDisabled = !node.EnableSelection;
+                OnItemStateChanged?.Invoke(node, itemData);
+
+                if (!wasSelected && selectionWasDisabled) {
+                    node.OnClick?.Invoke(node);
                 }
             };
 
             node.AttachNode(this);
             nodeList.Add(node);
+
+            SetupNodeNavigation(node);
+        }
+    }
+
+    private void SetupNodeNavigation(TU node) {
+        var navigationTargets = NavigationTree.GetNavigationTargets(node).ToArray();
+        if (navigationTargets.Length is 0) {
+
+            var navigationTarget = new SimpleComponentNode {
+                Size = node.Size,
+            };
+
+            navigationTarget.CollisionNode.RemoveNodeFlags(NodeFlags.HasCollision, NodeFlags.RespondToMouse);
+            navigationTarget.AttachNode(node);
+            navigationTargets = [navigationTarget];
+        }
+
+        foreach (var target in navigationTargets) {
+            if (target is not NodeBase targetNode) continue;
+
+            targetNode.AddEvent(AtkEventType.InputReceived, (_, eventType, _, atkEvent, atkEventData) =>
+                OnNavigationInput(node, eventType, atkEvent, atkEventData));
         }
     }
 
@@ -345,38 +364,6 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
             ScrollBarNode.IsEnabled = false;
         }
 
-        // Recalculate Controller Nav
-        if (NavIndex is not 0) {
-            UpwardsNavNode?.NavIndex = NavIndex;
-            UpwardsNavNode?.NavUp = NavUp;
-            UpwardsNavNode?.NavLeft = NavLeft;
-            UpwardsNavNode?.NavRight = NavRight;
-            UpwardsNavNode?.NavDown = NavIndex + 1;
-
-            DownwardsNavNode?.NavIndex = nodeList.Count * 4 + NavIndex + 1;
-            DownwardsNavNode?.NavUp = (nodeList.Count - 1 ) * 4 + NavIndex + 1;
-            DownwardsNavNode?.NavLeft = NavLeft;
-            DownwardsNavNode?.NavRight = NavRight;
-            DownwardsNavNode?.NavDown = NavDown;
-        }
-
-        foreach (var index in Enumerable.Range(0, nodeList.Count)) {
-            if (NavIndex is not 0) {
-                var node = nodeList[index];
-
-                // We'll allocate 4 nav slots per list item to do sub-nav via left/right.
-                if (index is 0) {
-                    node.ProcessNav(index * 4 + NavIndex + 1, NavIndex, (index + 1) * 4 + NavIndex + 1, NavLeft, NavRight);
-                }
-                else if (index == nodeCount - 1) {
-                    node.ProcessNav(index * 4 + NavIndex + 1, (index - 1) * 4 + NavIndex + 1, nodeList.Count * 4 + NavIndex + 1, NavLeft, NavRight);
-                }
-                else {
-                    node.ProcessNav(index * 4 + NavIndex + 1, (index - 1) * 4 + NavIndex + 1, (index + 1) * 4 + NavIndex + 1, NavLeft, NavRight);
-                }
-            }
-        }
-
         var totalHeight = (int)(Options.Count * (itemHeight + ItemSpacing) + ItemSpacing);
         ScrollBarNode.UpdateScrollParams((int)(nodeList.Count * (itemHeight + ItemSpacing)), totalHeight);
         ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
@@ -405,40 +392,52 @@ public unsafe class ListNode<T, TU> : ResNode, IControllerNavigable, IListNode<T
         atkEvent->SetEventIsHandled();
     }
 
-    private void OnUpNavReceived() {
-        if (scrollPosition > 0) {
-            UpwardsNavNode?.NavUp = 0;
-            scrollPosition--;
-            ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
-            PopulateNodes();
+    private static byte GetAdjacentRowIndex(INavigationTarget[][] rows, int rowIndex, int targetIndex) {
+        if (rowIndex < 0 || rowIndex >= rows.Length || rows[rowIndex].Length is 0) return 0;
 
-            if (!AllowMultipleSelection) {
-                var node = nodeList[0];
-                node.OnClick?.Invoke(node);
-            }
-
-            if (scrollPosition is 0) {
-                UpwardsNavNode?.NavUp = NavUp;
-            }
-        }
+        var rowTargets = rows[rowIndex];
+        return rowTargets[Math.Min(targetIndex, rowTargets.Length - 1)].NavIndex;
     }
 
-    private void OnDownNavReceived() {
-        if (scrollPosition < Options.Count - nodeList.Count) {
-            DownwardsNavNode?.NavDown = 0;
-            scrollPosition++;
-            ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
-            PopulateNodes();
+    private void OnNavigationInput(TU node, AtkEventType eventType, AtkEvent* atkEvent, AtkEventData* atkEventData) {
+        if (eventType is not AtkEventType.InputReceived) return;
 
-            if (!AllowMultipleSelection) {
-                var node = nodeList[^1];
-                node.OnClick?.Invoke(node);
-            }
+        var inputId = (InputId)atkEventData->InputData.InputId;
+        if (inputId is not (InputId.LEFT or InputId.RIGHT or InputId.UP or InputId.DOWN)) return;
 
-            if (scrollPosition is 0) {
-                DownwardsNavNode?.NavDown = NavDown;
-            }
+        if (atkEventData->InputData.State is InputState.Down && ScrollForNavigation(node, inputId, atkEvent)) return;
+        if (atkEventData->InputData.State is not InputState.Up) return;
+        if (node.ItemData is null || node.IsSelected || !node.EnableSelection) return;
+
+        node.OnClick?.Invoke(node);
+    }
+
+    private bool ScrollForNavigation(TU node, InputId inputId, AtkEvent* atkEvent) {
+        var rowIndex = nodeList.IndexOf(node);
+
+        if (inputId is InputId.UP && rowIndex is 0 && scrollPosition > 0) {
+            scrollPosition--;
         }
+        else if (inputId is InputId.DOWN && rowIndex == nodeList.Count - 1 && scrollPosition < Options.Count - nodeCount) {
+            scrollPosition++;
+        }
+        else {
+            return false;
+        }
+
+        ScrollBarNode.ScrollPosition = (int)(scrollPosition * (itemHeight + ItemSpacing));
+        PopulateNodes();
+        atkEvent->SetEventIsHandled();
+
+        if (ParentAddon is not null) {
+            ParentAddon->UpdateCollisionNodeList(false);
+        }
+
+        if (node.ItemData is not null && node is { IsSelected: false, EnableSelection: true }) {
+            node.OnClick?.Invoke(node);
+        }
+
+        return true;
     }
 
     private readonly List<TU> nodeList = [];

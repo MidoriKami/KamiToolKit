@@ -1,12 +1,12 @@
 namespace KamiToolKit.Core.Interfaces;
 
 /// <summary>
-/// Interface representing an element with updatable controller navigation.
+/// Represents a node that updates controller navigation recursively.
 /// </summary>
 public interface INavigationUpdatable {
 
     /// <summary>
-    /// Function that is invoked when this node needs to update its controller navigation layout.
+    /// Updates this node's local navigation links.
     /// </summary>
     void UpdateNavigation();
 }

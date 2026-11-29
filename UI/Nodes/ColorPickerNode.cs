@@ -1,8 +1,8 @@
 using System;
 using System.Numerics;
 using Dalamud.Interface;
+using KamiToolKit.Core;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Internal.Classes;
 
 namespace KamiToolKit.UI.Nodes;
 
@@ -167,12 +167,12 @@ public class ColorPickerNode : ResNode, IColorPickerNode {
         ColorPreviewWithInput.Position = new Vector2(Width / 2.0f - 75.0f, ColorRingNode.Y + ColorRingNode.Height - 1.0f);
     }
 
-    private IDisposable BeginBatchUpdate() {
+    private ScopeGuard BeginBatchUpdate() {
         batchDepth++;
-        return new BatchToken(this);
+        return new ScopeGuard(EndBatchUpdate);
     }
 
-    internal void EndBatchUpdate() {
+    private void EndBatchUpdate() {
         batchDepth--;
         if (batchDepth <= 0) {
             batchDepth = 0;

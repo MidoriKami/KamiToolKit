@@ -13,7 +13,9 @@ public class StringSearchAddon : AbstractSearchAddon<string, StringListItemNode>
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => searchRegex.IsMatch(option)).ToList();
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => searchRegex.IsMatch(option)),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

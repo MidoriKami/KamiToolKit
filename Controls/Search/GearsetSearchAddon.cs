@@ -15,11 +15,12 @@ public class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.Gears
 
     /// <inheritdoc />
     protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan) {
-        OptionsList = RaptureGearsetModule.Instance()->Entries
-            .ToArray()
-            .Where(entry => entry.Flags.HasFlag(RaptureGearsetModule.GearsetFlag.Exists))
-            .OrderBy(entry => entry.Id)
-            .ToList();
+        OptionsList = [
+            .. RaptureGearsetModule.Instance()->Entries
+                .ToArray()
+                .Where(entry => entry.Flags.HasFlag(RaptureGearsetModule.GearsetFlag.Exists))
+                .OrderBy(entry => entry.Id),
+        ];
 
         base.OnSetup(addon, atkValueSpan);
     }
@@ -28,7 +29,9 @@ public class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.Gears
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => searchRegex.IsMatch(option.NameString)).ToList();
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => searchRegex.IsMatch(option.NameString)),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

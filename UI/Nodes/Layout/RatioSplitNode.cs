@@ -2,13 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces.Nodes;
-using KamiToolKit.Core.Primitives.NodeBase;
+using KamiToolKit.Core.Primitives;
 
 namespace KamiToolKit.UI.Nodes.Layout;
 
 /// <summary>
-/// A two part <see cref="LayoutListNode"/> that allows you to specify the relative width of each section.
+/// A two part <see cref="LayoutNode"/> that allows you to specify the relative width of each section.
 /// </summary>
 /// <remarks>
 /// Useful for layouts that want 1/3rd and 2/3rd of the width respectively.
@@ -89,7 +90,16 @@ public class RatioSplitNode : HorizontalListNode, IRatioSplitNode {
     }
 
     /// <inheritdoc />
-    protected override void OnUpdateControllerNav() {
-        // Not implemented yet.
+    protected override void OnNavigationUpdate() {
+        base.OnNavigationUpdate();
+
+        if (NodeList.Count < 2) return;
+
+        var leftEntry = NavigationTree.GetNavigationTargets(NodeList[0], NavigationEdge.Left).FirstOrDefault();
+        if (leftEntry is null) return;
+
+        foreach (var target in NavigationTree.GetNavigationTargets(NodeList[1], NavigationEdge.Left)) {
+            target.NavLeft = leftEntry.NavIndex;
+        }
     }
 }
