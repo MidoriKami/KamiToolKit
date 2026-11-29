@@ -33,20 +33,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
     public ImageNode ToggleArrowImageNode { get; }
 
     /// <inheritdoc />
-    public bool IsCollapsed {
-        get;
-        set {
-            if (field == value) return;
-
-            field = value;
-            if (value) {
-                Collapse();
-            }
-            else {
-                Uncollapse();
-            }
-        }
-    }
+    public bool IsCollapsed { get; protected set; }
 
     /// <inheritdoc />
     public ReadOnlySeString String {
@@ -100,20 +87,32 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
     public Action<bool>? OnCollapseToggled { get; set; }
 
     /// <inheritdoc />
-    public void Collapse(bool playSoundEffect = true) {
+    public unsafe void Collapse(bool playSoundEffect = true) {
         if (!IsEnabled) return;
+        if (IsCollapsed) return;
 
+        IsCollapsed = true;
         ToggleArrowImageNode.PartId = 1;
+
+        if (playSoundEffect && Component->SoundEffectId is not -1) {
+            Component->PlaySoundEffect();
+        }
 
         OnCollapsed?.Invoke();
         OnCollapseToggled?.Invoke(false);
     }
 
     /// <inheritdoc />
-    public void Uncollapse(bool playSoundEffect = true) {
+    public unsafe void Uncollapse(bool playSoundEffect = true) {
         if (!IsEnabled) return;
+        if (!IsCollapsed) return;
 
+        IsCollapsed = false;
         ToggleArrowImageNode.PartId = 0;
+
+        if (playSoundEffect && Component->SoundEffectId is not -1) {
+            Component->PlaySoundEffect();
+        }
 
         OnUncollapsed?.Invoke();
         OnCollapseToggled?.Invoke(true);
@@ -245,6 +244,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
         );
 
         InitializeComponentEvents();
+        Component->SoundEffectId = 1;
     }
 
     /// <inheritdoc />
@@ -279,7 +279,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
                 break;
 
             case AtkEventType.MouseUp when IsCollapsed:
-                IsCollapsed = false;
+                Uncollapse();
                 break;
 
             case AtkEventType.MouseDown when !IsCollapsed:
@@ -287,7 +287,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
                 break;
 
             case AtkEventType.MouseUp when !IsCollapsed:
-                IsCollapsed = true;
+                Collapse();
                 break;
         }
     }
