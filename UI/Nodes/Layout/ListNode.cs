@@ -93,6 +93,15 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     public bool EnableSelection { get; set; } = true;
 
     /// <inheritdoc/>
+    public bool AllowReselection { get; set; }
+
+    /// <inheritdoc/>
+    public bool SelectOnNavigation { get; set; } = true;
+
+    /// <inheritdoc/>
+    public bool WrapNavigation { get; set; }
+
+    /// <inheritdoc/>
     public List<T> Options {
         get;
         set {
@@ -126,15 +135,20 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     public void UpdateNavigation() {
         var rows = nodeList.Select(row => NavigationTree.GetNavigationTargets(row).ToArray()).ToArray();
 
-        foreach (var rowIndex in Enumerable.Range(0, rows.Length)) {
-            var targets = rows[rowIndex];
+        foreach (var (rowIndex, targets) in rows.Index()) {
+            var isFirstRow = rowIndex is 0;
+            var isLastRow = rowIndex == rows.Length - 1;
+            var previousRowIndex = isFirstRow && WrapNavigation ? rows.Length - 1 : rowIndex - 1;
+            var nextRowIndex = isLastRow && WrapNavigation ? 0 : rowIndex + 1;
 
-            foreach (var targetIndex in Enumerable.Range(0, targets.Length)) {
-                var target = targets[targetIndex];
-                target.NavLeft = targetIndex is 0 ? (byte)0 : targets[targetIndex - 1].NavIndex;
-                target.NavRight = targetIndex + 1 == targets.Length ? (byte)0 : targets[targetIndex + 1].NavIndex;
-                target.NavUp = GetAdjacentRowIndex(rows, rowIndex - 1, targetIndex);
-                target.NavDown = GetAdjacentRowIndex(rows, rowIndex + 1, targetIndex);
+            foreach (var (targetIndex, target) in targets.Index()) {
+                var isFirstTarget = targetIndex is 0;
+                var isLastTarget = targetIndex == targets.Length - 1;
+
+                target.NavLeft = isFirstTarget ? (byte)0 : targets[targetIndex - 1].NavIndex;
+                target.NavRight = isLastTarget ? (byte)0 : targets[targetIndex + 1].NavIndex;
+                target.NavUp = GetAdjacentRowIndex(rows, previousRowIndex, targetIndex);
+                target.NavDown = GetAdjacentRowIndex(rows, nextRowIndex, targetIndex);
             }
         }
     }
@@ -403,13 +417,33 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         if (eventType is not AtkEventType.InputReceived) return;
 
         var inputId = (InputId)atkEventData->InputData.InputId;
-        if (inputId is not (InputId.LEFT or InputId.RIGHT or InputId.UP or InputId.DOWN)) return;
+        switch (inputId) {
+            case InputId.OK:
+                atkEvent->SetEventIsHandled();
 
-        if (atkEventData->InputData.State is InputState.Down && ScrollForNavigation(node, inputId, atkEvent)) return;
-        if (atkEventData->InputData.State is not InputState.Up) return;
-        if (node.ItemData is null || node.IsSelected || !node.EnableSelection) return;
+                if (atkEventData->InputData.State is InputState.Down) {
+                    confirmInputPressedNodes.Add(node);
+                    return;
+                }
 
-        node.OnClick?.Invoke(node);
+                if (atkEventData->InputData.State is not InputState.Up || !confirmInputPressedNodes.Remove(node)) return;
+                if (node.ItemData is null || !node.EnableSelection || node.IsSelected && !AllowReselection) return;
+
+                node.OnClick?.Invoke(node);
+                return;
+
+            case InputId.LEFT or InputId.RIGHT or InputId.UP or InputId.DOWN:
+                if (atkEventData->InputData.State is not InputState.Up && ScrollForNavigation(node, inputId, atkEvent)) return;
+                if (atkEventData->InputData.State is not InputState.Up) return;
+                if (!SelectOnNavigation) return;
+                if (node.ItemData is null || !node.EnableSelection || node.IsSelected && !AllowReselection) return;
+
+                node.OnClick?.Invoke(node);
+                return;
+
+            default:
+                return;
+        }
     }
 
     private bool ScrollForNavigation(TU node, InputId inputId, AtkEvent* atkEvent) {
@@ -433,7 +467,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             ParentAddon->UpdateCollisionNodeList(false);
         }
 
-        if (node.ItemData is not null && node is { IsSelected: false, EnableSelection: true }) {
+        if (SelectOnNavigation && node.ItemData is not null && node is { IsSelected: false, EnableSelection: true }) {
             node.OnClick?.Invoke(node);
         }
 
@@ -441,6 +475,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     }
 
     private readonly List<TU> nodeList = [];
+    private readonly HashSet<TU> confirmInputPressedNodes = [];
     private readonly float itemHeight;
     private int scrollPosition;
     private int nodeCount;

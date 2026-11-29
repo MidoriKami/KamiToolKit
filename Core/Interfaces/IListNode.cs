@@ -34,6 +34,21 @@ public interface IListNode<T, TU> : INode, IOptionMultiSelectable<T>, IPlacehold
     bool EnableSelection { get; set; }
 
     /// <summary>
+    /// Gets or sets whether confirming an already selected option invokes the selection callback.
+    /// </summary>
+    bool AllowReselection { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether directional navigation selects the focused option.
+    /// </summary>
+    bool SelectOnNavigation { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether navigation wraps between the first and last visible rows.
+    /// </summary>
+    bool WrapNavigation { get; set; }
+
+    /// <summary>
     /// Gets a read-only enumerable for the available option nodes.
     /// </summary>
     IReadOnlyList<TU> OptionNodes { get; }

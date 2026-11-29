@@ -5,7 +5,9 @@ using System.Numerics;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.Services.Timelines;
 using KamiToolKit.UI.Nodes.Layout;
@@ -41,7 +43,7 @@ public class EnumDropDownNode<T> : DropDownNode<T> where T : Enum {
 /// Custom implementation of a native DropDownNode.
 /// </summary>
 /// <typeparam name="T">Data type this dropdown node is representing.</typeparam>
-public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
+public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldComponentDataButton>, IDropDownNode<T> {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
@@ -63,11 +65,17 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
     /// </summary>
     public TextNode LabelNode { get; }
 
+    /// <inheritdoc />
+    public override ReadOnlySeString TextTooltip {
+        get => CollisionNode.TextTooltip;
+        set => CollisionNode.TextTooltip = value;
+    }
+
     /// <inheritdoc/>
     public LayoutFill LayoutFill { get; set; } = LayoutFill.Horizontal;
 
     /// <inheritdoc/>
-    public bool IsCollapsed { get; protected set; } = true;
+    public bool IsCollapsed { get; private set; } = true;
 
     /// <inheritdoc/>
     public int MaxListOptions {
@@ -97,15 +105,7 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         get;
         set {
             field = value;
-
-            if (Options.Count is 0) {
-                LabelNode.String = PlaceholderString.IsEmpty ? "Empty Options, No Placeholder" : PlaceholderString;
-            }
-            else {
-                if (PlaceholderString is { IsEmpty: false } placeholder) {
-                    LabelNode.String = placeholder;
-                }
-            }
+            UpdatePlaceholderLabel();
 
             if (popupInitialized) {
                 RebuildPopupList();
@@ -124,17 +124,10 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         get;
         set {
             field = value;
+            UpdatePlaceholderLabel();
 
-            if (Options.Count is 0) {
-                LabelNode.String = PlaceholderString.IsEmpty ? "Empty Options, No Placeholder" : PlaceholderString;
-            }
-            else {
-                if (PlaceholderString is { IsEmpty: false } placeholder) {
-                    LabelNode.String = placeholder;
-                }
-                else {
-                    UpdateLabel(SelectedOption);
-                }
+            if (Options.Count is not 0 && PlaceholderString.IsEmpty) {
+                UpdateLabel(SelectedOption);
             }
         }
     }
@@ -157,6 +150,7 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         set {
             field = value;
             UpdateLabel(value);
+            UpdatePopupListSelection();
         }
     }
 
@@ -171,6 +165,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         PopupContainerNode.IsVisible = false;
 
         PopupContainerNode.RemoveDrawFlags(DrawFlags.RenderOnTop);
+
+        PopupContainerNode.ClearFocus();
 
         if (ParentAddon is not null) {
             ClearFocusable(ParentAddon);
@@ -189,6 +185,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         // Need to reset position after reattaching, so screen position is recalculated correctly
         PopupContainerNode.Position = Size with { X = 0.0f } + new Vector2(4.0f, -4.0f);
 
+        SetFocus();
+
         OnCollapsed?.Invoke();
     }
 
@@ -203,9 +201,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         // Lazy create list only when it's needed.
         EnsurePopupInitialized();
 
-        scrollPosition = 0;
-        PopulatePopupList();
-        PopupScrollbarNode.ScrollPosition = 0;
+        PopupListNode.ResetScroll();
+        UpdatePopupListSelection();
 
         PopupContainerNode.IsVisible = true;
         PopupContainerNode.AddDrawFlags(DrawFlags.RenderOnTop);
@@ -229,6 +226,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
             DropDownFocusCollisionNode.ReattachNode(ParentAddon->RootNode);
             PopupContainerNode.ReattachNode(ParentAddon->RootNode);
         }
+
+        FocusFirstPopupListItem();
 
         OnUncollapsed?.Invoke();
     }
@@ -266,6 +265,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
     /// Constructs a new <see cref="DropDownNode{T}"/>.
     /// </summary>
     public DropDownNode() {
+        SetInternalComponentType(ComponentType.Button);
+
         BackgroundNode = new SimpleNineGridNode {
             TexturePath = "ui/uld/DropDownA.tex",
             TextureSize = new Vector2(44.0f, 23.0f),
@@ -308,7 +309,6 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
             IsVisible = false,
         };
         PopupContainerNode.AttachNode(this);
-        PopupContainerNode.AddEvent(AtkEventType.MouseWheel, OnMouseWheel);
 
         PopupBackgroundNode = new SimpleNineGridNode {
             TexturePath = "ui/uld/ListB.tex",
@@ -321,17 +321,17 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         };
         PopupBackgroundNode.AttachNode(PopupContainerNode);
 
-        PopupScrollbarNode = new ScrollBarNode {
-            OnScrollChanged = OnScrollUpdate,
-            ScrollSpeed = 22,
-            HideWhenDisabled = true,
+        PopupListNode = new ListNode<T, DropDownListItemNode<T>> {
+            NodeReferenceData = this,
+            OnOptionSelected = OnPopupOptionSelected,
+            ShowPlaceholderString = false,
+            AutoResetScroll = true,
+            AllowMultipleSelection = false,
+            SelectOnNavigation = false,
+            AllowReselection = true,
+            WrapNavigation = false,
         };
-        PopupScrollbarNode.AttachNode(PopupContainerNode);
-
-        PopupButtonListNode = new VerticalListNode {
-            StretchWidth = true,
-        };
-        PopupButtonListNode.AttachNode(PopupContainerNode);
+        PopupListNode.AttachNode(PopupContainerNode);
 
         DropDownFocusCollisionNode = new CollisionNode();
         DropDownFocusCollisionNode.AttachNode(PopupContainerNode, NodePosition.AfterTarget);
@@ -346,8 +346,12 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         CollisionNode.ShowClickableCursor = true;
         CollisionNode.AddEvent(AtkEventType.MouseOver, () => Timeline?.PlayAnimation(IsCollapsed ? 2 : 9));
         CollisionNode.AddEvent(AtkEventType.MouseOut, () => Timeline?.PlayAnimation(IsCollapsed ? 4 : 11));
-        CollisionNode.AddEvent(AtkEventType.MouseClick, () => Toggle());
+        AddEvent(AtkEventType.ButtonClick, () => Toggle());
 
+        Data->Nodes[0] = LabelNode.NodeId;
+        Data->Nodes[1] = BackgroundNode.NodeId;
+
+        InitializeComponentEvents();
         Component->SoundEffectId = 1;
         Component->SetEnabledState(true);
     }
@@ -373,7 +377,6 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         LabelNode.Size = new Vector2(Width - 32.0f, Height - 3.0f);
 
         if (popupInitialized) {
-            ResizePopupList();
             RebuildPopupList();
         }
     }
@@ -397,46 +400,18 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         }
     }
 
-    // Should only populate entries if we've tried to actually open the list,
-    // else this is being called from a rebuild during setup.
     private void EnsurePopupInitialized() {
         if (popupInitialized) return;
         popupInitialized = true;
 
-        var buttonCount = Math.Min(MaxListOptions, Options.Count);
-        foreach (var _ in Enumerable.Range(0, buttonCount)) {
-            var buttonNode = new ListButtonNode {
-                Height = 22.0f,
-                String = "DEBUG: Unset",
-            };
-
-            PopupButtonListNode.AddNode(buttonNode);
-        }
-
-        ResizePopupList();
-        PopulatePopupList();
+        RebuildPopupList();
     }
 
     private void RebuildPopupList() {
-        var popupHeight = GetPopupListHeight();
-
-        if (Math.Abs(PopupContainerNode.Height - popupHeight) > 0.1f) {
-            var buttonCount = Math.Min(MaxListOptions, Options.Count);
-
-            PopupButtonListNode.Clear();
-            foreach (var _ in Enumerable.Range(0, buttonCount)) {
-                var buttonNode = new ListButtonNode {
-                    Height = 22.0f,
-                    String = "DEBUG: Unset",
-                };
-
-                PopupButtonListNode.AddNode(buttonNode);
-            }
-
-            ResizePopupList();
-        }
-
-        PopulatePopupList();
+        ResizePopupList();
+        PopupListNode.Options = Options;
+        UpdatePopupListSelection();
+        UpdatePopupListNavigation();
     }
 
     private void ResizePopupList() {
@@ -446,55 +421,74 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
         PopupBackgroundNode.Size = PopupContainerNode.Size;
         PopupContainerNode.Position = new Vector2(0.0f, 0.0f);
 
-        PopupScrollbarNode.Size = new Vector2(8.0f, PopupContainerNode.Height - 18.0f);
-        PopupScrollbarNode.Position = new Vector2(PopupContainerNode.Width - 14.0f, 4.5f);
-        PopupScrollbarNode.UpdateScrollParams(PopupScrollbarNode.Height, Options.Count * 22.0f);
-
-        PopupButtonListNode.Size = new Vector2(PopupBackgroundNode.Width - 24.0f, PopupBackgroundNode.Height - 18.0f);
-        PopupButtonListNode.Position = new Vector2(8.0f, 6.0f);
-        PopupButtonListNode.UpdateLayout();
+        PopupListNode.Size = new Vector2(PopupContainerNode.Width - 16.0f, PopupBackgroundNode.Height - 18.0f);
+        PopupListNode.Position = new Vector2(8.0f, 6.0f);
     }
 
-    private void PopulatePopupList() {
-        var populateIndex = 0;
-        var buttonNodes = PopupButtonListNode.GetNodes<ListButtonNode>().ToList();
+    private void UpdatePopupListSelection() {
+        if (!popupInitialized) return;
 
-        foreach (var entry in Options.Skip(scrollPosition)) {
-            if (populateIndex >= buttonNodes.Count) break;
-
-            var buttonNode = buttonNodes[populateIndex++];
-
-            buttonNode.String = GetLabelFunction?.Invoke(entry) ?? "DropDownNode.GetLabelFunction was not set.";
-            buttonNode.IsSelected = SelectedOption?.Equals(entry) ?? false;
-            buttonNode.OnClick = () => OnPopupButtonClicked(entry);
+        PopupListNode.SelectedOptions.Clear();
+        if (SelectedOption is { } selectedOption) {
+            PopupListNode.SelectedOptions.Add(selectedOption);
         }
+
+        PopupListNode.Update();
     }
 
-    private void OnPopupButtonClicked(T entry) {
+    private void UpdatePopupListNavigation() {
+        var navigationTargets = NavigationTree.GetNavigationTargets(PopupListNode).ToList();
+
+        // Note, we start nav from 254 and work backwards, to prevent overlapping with already existing nav indexes.
+        const int maxNavigationIndex = byte.MaxValue - 1;
+
+        PopupContainerNode.NavIndex = 0;
+        PopupContainerNode.NavLeft = 0;
+        PopupContainerNode.NavRight = 0;
+        PopupContainerNode.NavUp = 0;
+        PopupContainerNode.NavDown = 0;
+        if (navigationTargets.Count is 0 or > maxNavigationIndex) return;
+
+        var firstIndex = maxNavigationIndex - navigationTargets.Count + 1;
+        PopupContainerNode.NavIndex = (byte)(firstIndex - 1);
+
+        foreach (var (index, target) in navigationTargets.Index()) {
+            target.NavIndex = (byte)(firstIndex + index);
+        }
+
+        PopupListNode.UpdateNavigation();
+        PopupContainerNode.NavUp = navigationTargets[^1].NavIndex;
+        PopupContainerNode.NavDown = navigationTargets[0].NavIndex;
+    }
+
+    private void FocusFirstPopupListItem() {
+        var firstNavigationTarget = NavigationTree.GetNavigationTargets(PopupListNode).FirstOrDefault();
+        if (firstNavigationTarget is IFocusable focusable) {
+            focusable.SetFocus();
+            return;
+        }
+
+        PopupContainerNode.SetFocus();
+    }
+
+    private void OnPopupOptionSelected(T entry) {
         SelectedOption = entry;
-        OnOptionSelected?.Invoke(SelectedOption);
-        UpdateLabel(entry);
+        OnOptionSelected?.Invoke(entry);
         Collapse();
-    }
-
-    private void OnScrollUpdate(int newPosition) {
-        scrollPosition = (int)(newPosition / 22.0f);
-        PopulatePopupList();
-    }
-
-    private void OnMouseWheel(AtkEventListener* thisPtr, AtkEventType eventType, int eventParam, AtkEvent* atkEvent, AtkEventData* atkEventData) {
-        scrollPosition += atkEventData->IsScrollUp ? -1 : 1;
-        scrollPosition = Math.Clamp(scrollPosition, 0, Math.Max(0, Options.Count - PopupButtonListNode.Nodes.Count));
-
-        PopupScrollbarNode.ScrollPosition = (int)(scrollPosition * 22.0f);
-        PopulatePopupList();
-
-        atkEvent->SetEventIsHandled();
     }
 
     /// <inheritdoc />
     public void RefreshLabel() {
         UpdateLabel(SelectedOption);
+    }
+
+    private void UpdatePlaceholderLabel() {
+        if (Options.Count is 0) {
+            LabelNode.String = PlaceholderString.IsEmpty ? "Empty Options, No Placeholder" : PlaceholderString;
+        }
+        else if (PlaceholderString is { IsEmpty: false } placeholder) {
+            LabelNode.String = placeholder;
+        }
     }
 
     private void UpdateLabel(T? entry) {
@@ -541,10 +535,8 @@ public unsafe class DropDownNode<T> : SimpleComponentNode, IDropDownNode<T> {
 
     private SimpleComponentNode PopupContainerNode { get; }
     private SimpleNineGridNode PopupBackgroundNode { get; }
-    private ScrollBarNode PopupScrollbarNode { get; }
-    private VerticalListNode PopupButtonListNode { get; }
+    private ListNode<T, DropDownListItemNode<T>> PopupListNode { get; }
 
-    private int scrollPosition;
     private bool isFocusSet;
     private bool popupInitialized;
 
