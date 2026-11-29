@@ -33,7 +33,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
     public ImageNode ToggleArrowImageNode { get; }
 
     /// <inheritdoc />
-    public bool IsCollapsed { get; protected set; }
+    public bool IsCollapsed { get; private set; }
 
     /// <inheritdoc />
     public ReadOnlySeString String {
