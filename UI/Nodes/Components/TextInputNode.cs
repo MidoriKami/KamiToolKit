@@ -266,6 +266,10 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
     }
 
     /// <inheritdoc />
+    protected override AtkResNode* OnGetFocusNode(AtkComponentBase* thisPtr)
+        => BackgroundNode;
+
+    /// <inheritdoc />
     protected override void OnSizeChanged() {
         base.OnSizeChanged();
 
