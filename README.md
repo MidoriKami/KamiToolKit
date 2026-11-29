@@ -12,15 +12,24 @@ The recommended way to use this API is via [NuGet](https://www.nuget.org/package
 
 Alternatively if you are intending to contribute to this API, adding KamiToolKit as a submodule allows you to easily PR changes.
 
-## Initializing the API
+## Initialize and dispose KamiToolKit
 
-KTK needs access to your plugins `IDalamudPluginInterface` to wire up services and logging, so to provide this and initialize the service
-you are expected to call `KamiToolKitLibrary.InitializeAsync({IDalamudPluginInterface reference}, {subtitle});`
+Initialize KamiToolKit before using any of its features. Pass your plugin's `IDalamudPluginInterface` so the library can configure its services and logging. The optional subtitle is used to identify native windows created by your plugin; providing your plugin's name is recommended.
 
-It is recommended to provide your plugins name as the subtitle argument to identify your custom NativeAddons (windows) as being from your plugin.
+Call `InitializeAsync` from your plugin's `IAsyncDalamudPlugin.LoadAsync` method, and await it:
 
-In your plugins dispose you are expected to invoke `KamiToolKitLibrary.DisposeAsync()`, this will safely unwire any leaked addons (windows), nodes, or event listeners.
+```csharp
+await KamiToolKitLibrary.InitializeAsync(PluginInterface, "MyPlugin");
+```
 
-It is recommended to use these function in tandem with IAsyncDalamudPlugin's LoadAsync and DisposeAsync methods, but you can safely discard their task results if you're not in async.
+When your plugin is disposed, await `KamiToolKitLibrary.DisposeAsync()` to release KamiToolKit resources, including any remaining addons, nodes, and event listeners:
 
-This is not recommended and can potentially cause reloading problems as by the time your plugin reloads, not all the original native assets will have been released yet.
+```csharp
+await KamiToolKitLibrary.DisposeAsync();
+```
+
+Using these methods from `IAsyncDalamudPlugin.LoadAsync` and `IAsyncDalamudPlugin.DisposeAsync` is recommended. Awaiting initialization and disposal ensures cleanup completes before the plugin is reloaded, avoiding native resources being left behind.
+
+If your plugin must dispose KamiToolKit from a synchronous context, `KamiToolKitLibrary.Dispose()` is also available. It must be called on the game's main thread; calls from other threads are rejected. Unlike `DisposeAsync()`, it does not wait for native addons to finish closing, so prefer the async method when possible.
+
+Do not use `Task.Run` to invoke these methods. They coordinate with Dalamud and the game framework; call and await them directly from the plugin lifecycle methods.
