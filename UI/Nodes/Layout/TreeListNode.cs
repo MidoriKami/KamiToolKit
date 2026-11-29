@@ -306,7 +306,7 @@ public class TreeListNode<T, TU> : ResNode, ITreeListNode<T, TU> where TU : Tree
                 headerNode.Height = 28.0f;
                 headerNode.String = header;
                 headerNode.IsVisible = true;
-                headerNode.IsCollapsed = isCollapsed;
+                headerNode.SetCollapsed(isCollapsed, false);
 
                 headerNode.Y = position;
                 position += headerNode.Height + ItemSpacing;

@@ -175,5 +175,9 @@ public class CollapsingHeaderNode : LayoutNode, ICollapsingHeaderNode {
     public void Toggle(bool playSoundEffect = true)
         => ToggleableHeaderNode.Toggle(playSoundEffect);
 
+    /// <inheritdoc />
+    public void SetCollapsed(bool isCollapsed, bool playSoundEffect = true)
+        => ToggleableHeaderNode.SetCollapsed(isCollapsed, playSoundEffect);
+
     private ToggleableHeaderNode ToggleableHeaderNode { get; }
 }

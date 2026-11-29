@@ -33,7 +33,7 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
     public ImageNode ToggleArrowImageNode { get; }
 
     /// <inheritdoc />
-    public bool IsCollapsed { get; protected set; }
+    public bool IsCollapsed { get; private set; }
 
     /// <inheritdoc />
     public ReadOnlySeString String {
@@ -120,11 +120,25 @@ internal class ToggleableHeaderNode : SimpleComponentNode, IToggleableHeaderNode
 
     /// <inheritdoc />
     public void Toggle(bool playSoundEffect = true) {
+        if (!IsEnabled) return;
+
         if (IsCollapsed) {
             Uncollapse(playSoundEffect);
         }
         else {
             Collapse(playSoundEffect);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetCollapsed(bool isCollapsed, bool playSoundEffect = true) {
+        if (!IsEnabled) return;
+
+        if (isCollapsed) {
+            Collapse(playSoundEffect);
+        }
+        else {
+            Uncollapse(playSoundEffect);
         }
     }
 
