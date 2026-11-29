@@ -19,7 +19,7 @@ you are expected to call `KamiToolKitLibrary.InitializeAsync({IDalamudPluginInte
 
 It is recommended to provide your plugins name as the subtitle argument to identify your custom NativeAddons (windows) as being from your plugin.
 
-In your plugins dispose you are expected to invoke `KamiToolKitLibrary.DisposeAsync()`, this will safely unwire any leaked addons (window), nodes, or event listeners.
+In your plugins dispose you are expected to invoke `KamiToolKitLibrary.DisposeAsync()`, this will safely unwire any leaked addons (windows), nodes, or event listeners.
 
 It is recommended to use these function in tandem with IAsyncDalamudPlugin's InitializeAsync and DisposeAsync methods, but you can safely discard their task results if you're not in async.
 
