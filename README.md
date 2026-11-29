@@ -21,6 +21,6 @@ It is recommended to provide your plugins name as the subtitle argument to ident
 
 In your plugins dispose you are expected to invoke `KamiToolKitLibrary.DisposeAsync()`, this will safely unwire any leaked addons (windows), nodes, or event listeners.
 
-It is recommended to use these function in tandem with IAsyncDalamudPlugin's InitializeAsync and DisposeAsync methods, but you can safely discard their task results if you're not in async.
+It is recommended to use these function in tandem with IAsyncDalamudPlugin's LoadAsync and DisposeAsync methods, but you can safely discard their task results if you're not in async.
 
 This is not recommended and can potentially cause reloading problems as by the time your plugin reloads, not all the original native assets will have been released yet.
