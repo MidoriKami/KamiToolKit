@@ -11,7 +11,7 @@ using FFXIVClientStructs.FFXIV.Client.System.Memory;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.UI.Nodes;
-using KamiToolKit.Core.Primitives.NodeBase;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Classes;
 
 namespace KamiToolKit.Services.Controllers;
@@ -125,14 +125,14 @@ public class NativeListController<T, TU> : IDisposable, IAsyncDisposable where T
         var rendererData = listEntry.Renderer;
 
         // Note this does not re-alloc the memory for the collision node list!
-        for (var index = 0; index < rendererData->CollisionNodeListCount; index++) {
+        foreach (var index in Enumerable.Range(0, rendererData->CollisionNodeListCount)) {
             if (rendererData->CollisionNodeList[index] != node.ResNode) {
                 continue;
             }
 
             rendererData->CollisionNodeListCount--;
 
-            for (var next = index; next < rendererData->CollisionNodeListCount; next++) {
+            foreach (var next in Enumerable.Range(index, rendererData->CollisionNodeListCount - index)) {
                 rendererData->CollisionNodeList[next] = rendererData->CollisionNodeList[next + 1];
             }
 

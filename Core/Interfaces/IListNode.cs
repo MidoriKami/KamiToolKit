@@ -4,9 +4,9 @@ using System.Collections.Generic;
 namespace KamiToolKit.Core.Interfaces;
 
 /// <summary>
-/// Interface representing a virtualized list node.
+/// Interface representing a virtualized list node with typed items.
 /// </summary>
-public interface IListNode<T, TU> : IOptionMultiSelectable<T>, IPlaceholderText, IUpdatable, IScrollable, INode {
+public interface IListNode<T, TU> : INode, IOptionMultiSelectable<T>, IPlaceholderText, IUpdatable, IScrollable {
 
     /// <summary>
     /// Gets or sets the action to be invoked when an item is changed.
@@ -32,6 +32,21 @@ public interface IListNode<T, TU> : IOptionMultiSelectable<T>, IPlaceholderText,
     /// Set whether items will be able to be selected.
     /// </summary>
     bool EnableSelection { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether confirming an already selected option invokes the selection callback.
+    /// </summary>
+    bool AllowReselection { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether directional navigation selects the focused option.
+    /// </summary>
+    bool SelectOnNavigation { get; set; }
+
+    /// <summary>
+    /// Gets or sets whether navigation wraps between the first and last visible rows.
+    /// </summary>
+    bool WrapNavigation { get; set; }
 
     /// <summary>
     /// Gets a read-only enumerable for the available option nodes.

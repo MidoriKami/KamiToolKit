@@ -1,71 +1,148 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
+using KamiToolKit.Core.Primitives;
 
 namespace KamiToolKit.UI.Nodes.Layout;
 
 /// <summary>
 /// A layout node representing a grid.
 /// </summary>
-public class GridNode : LayoutNodeBase, IGridNode {
+public class GridNode : LayoutNode, IGridNode {
 
     /// <summary>
-    /// Gets the grid section at the specified X,Y coordinate.
+    /// Gets the child at the specified column and row.
     /// </summary>
-    public ResNode this[int x, int y]
-        => gridNodes[x + y * GridSize.Columns];
+    public NodeBase this[int x, int y]
+        => this[x + y * GridSize.Columns];
 
     /// <summary>
-    /// Gets the grid section at the specified index.
+    /// Gets the child at the specified row-major index.
     /// </summary>
-    public ResNode this[int index]
-        => gridNodes[index];
+    public NodeBase this[int index]
+        => NodeList[index];
 
     /// <inheritdoc />
     public required GridSize GridSize {
         get;
-        set {
+        init {
+            if (value.Columns is 0 || value.Rows is 0) throw new IndexOutOfRangeException();
+
             field = value;
-            ReallocateArray();
+            UpdateLayout();
         }
-    } = new(0, 0);
+    }
 
     /// <inheritdoc />
-    protected override void DoUpdateLayout() {
-        var gridWidth = Width / GridSize.Columns;
-        var gridHeight = Height / GridSize.Rows;
+    protected override void OnUpdateLayout() {
+        var columns = GridSize.Columns;
+        var rows = GridSize.Rows;
+        if (columns is 0 || rows is 0) return;
+
+        var gridWidth = Width / columns;
+        var gridHeight = Height / rows;
+
+        foreach (var index in Enumerable.Range(0, NodeList.Count)) {
+            var cell = this[index];
+            var column = index % columns;
+            var row = index / columns;
+            cell.Size = new Vector2(gridWidth, gridHeight);
+            cell.Position = new Vector2(column * gridWidth, row * gridHeight);
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnNavigationUpdate() {
+        var columns = GridSize.Columns;
 
         foreach (var row in Enumerable.Range(0, GridSize.Rows)) {
-            foreach (var column in Enumerable.Range(0, GridSize.Columns)) {
-                this[column, row].Size = new Vector2(gridWidth, gridHeight);
-                this[column, row].Position = new Vector2(column * gridWidth, row * gridHeight);
+            var previousRight = Array.Empty<INavigationTarget>();
+            foreach (var column in Enumerable.Range(0, columns)) {
+                var index = row * columns + column;
+                if (index >= NodeList.Count) break;
+
+                var left = NavigationTree.GetNavigationTargets(NodeList[index], NavigationEdge.Left).ToArray();
+                var right = NavigationTree.GetNavigationTargets(NodeList[index], NavigationEdge.Right).ToArray();
+                if (left.Length is 0 || right.Length is 0) continue;
+
+                if (previousRight.Length is not 0) {
+                    LinkTargets(previousRight, left, horizontal: true);
+                }
+
+                previousRight = right;
+            }
+        }
+
+        foreach (var column in Enumerable.Range(0, columns)) {
+            var previousBottom = Array.Empty<INavigationTarget>();
+            foreach (var row in Enumerable.Range(0, GridSize.Rows)) {
+                var index = row * columns + column;
+                if (index >= NodeList.Count) break;
+
+                var top = NavigationTree.GetNavigationTargets(NodeList[index], NavigationEdge.Top).ToArray();
+                var bottom = NavigationTree.GetNavigationTargets(NodeList[index], NavigationEdge.Bottom).ToArray();
+                if (top.Length is 0 || bottom.Length is 0) continue;
+
+                if (previousBottom.Length is not 0) {
+                    LinkTargets(previousBottom, top, horizontal: false);
+                }
+
+                previousBottom = bottom;
             }
         }
     }
 
-    private void ReallocateArray() {
-        foreach (var node in gridNodes) {
-            node.Dispose();
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge) {
+        if (NodeList.Count is 0) yield break;
+
+        var columns = GridSize.Columns;
+        var lastRow = (NodeList.Count - 1) / columns;
+
+        foreach (var index in Enumerable.Range(0, NodeList.Count)) {
+            var column = index % columns;
+            var row = index / columns;
+            var onEdge = edge switch {
+                NavigationEdge.Right => index + 1 == NodeList.Count || (index + 1) % columns == 0,
+                NavigationEdge.Left => column is 0,
+                NavigationEdge.Bottom => row == lastRow,
+                NavigationEdge.Top => row is 0,
+                _ => false,
+            };
+
+            if (!onEdge) continue;
+
+            foreach (var target in NavigationTree.GetNavigationTargets(NodeList[index], edge)) {
+                yield return target;
+            }
         }
-        gridNodes.Clear();
+    }
 
-        foreach (var _ in Enumerable.Range(0, GridSize.Rows * GridSize.Columns)) {
-            gridNodes.Add(new ResNode());
-        }
+    private static void LinkTargets(IEnumerable<INavigationTarget> sources, IEnumerable<INavigationTarget> destinations, bool horizontal) {
+        var sourceTargets = sources.ToArray();
+        var destinationTargets = destinations.ToArray();
+        if (sourceTargets.Length is 0 || destinationTargets.Length is 0) return;
 
-        foreach (var row in Enumerable.Range(0, GridSize.Rows)) {
-            foreach (var column in Enumerable.Range(0, GridSize.Columns)) {
-                var node = this[column, row];
-
-                node.AttachNode(this);
-                node.IsVisible = true;
+        foreach (var target in sourceTargets) {
+            if (horizontal) {
+                target.NavRight = destinationTargets[0].NavIndex;
+            }
+            else {
+                target.NavDown = destinationTargets[0].NavIndex;
             }
         }
 
-        UpdateLayout();
+        foreach (var target in destinationTargets) {
+            if (horizontal) {
+                target.NavLeft = sourceTargets[0].NavIndex;
+            }
+            else {
+                target.NavUp = sourceTargets[0].NavIndex;
+            }
+        }
     }
-
-    private readonly List<ResNode> gridNodes = [];
-
 }

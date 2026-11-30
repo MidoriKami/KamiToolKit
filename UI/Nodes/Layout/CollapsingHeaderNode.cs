@@ -1,14 +1,20 @@
 using System;
+using System.Collections.Generic;
 using System.Numerics;
+using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Enums;
+using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.Internal.Nodes;
+using Lumina.Text.ReadOnly;
 
 namespace KamiToolKit.UI.Nodes.Layout;
 
 /// <summary>
 /// Layout node representing a collapsing header that will collapse/hide its contained nodes.
 /// </summary>
-public class CollapsingHeaderNode : LayoutListNode, ICollapsingHeaderNode {
+public class CollapsingHeaderNode : LayoutNode, ICollapsingHeaderNode {
 
     /// <inheritdoc />
     public bool IsCollapsed => ToggleableHeaderNode.IsCollapsed;
@@ -29,6 +35,48 @@ public class CollapsingHeaderNode : LayoutListNode, ICollapsingHeaderNode {
     public Action<bool>? OnCollapseToggled {
         get => ToggleableHeaderNode.OnCollapseToggled;
         set => ToggleableHeaderNode.OnCollapseToggled = value;
+    }
+
+    /// <inheritdoc />
+    public Vector4 TextColor {
+        get => ToggleableHeaderNode.TextColor;
+        set => ToggleableHeaderNode.TextColor = value;
+    }
+
+    /// <inheritdoc />
+    public Vector4 TextOutlineColor {
+        get => ToggleableHeaderNode.TextOutlineColor;
+        set => ToggleableHeaderNode.TextOutlineColor = value;
+    }
+
+    /// <inheritdoc />
+    public ReadOnlySeString String {
+        get => ToggleableHeaderNode.String;
+        set => ToggleableHeaderNode.String = value;
+    }
+
+    /// <inheritdoc />
+    public AlignmentType AlignmentType {
+        get => ToggleableHeaderNode.AlignmentType;
+        set => ToggleableHeaderNode.AlignmentType = value;
+    }
+
+    /// <inheritdoc />
+    public FontType FontType {
+        get => ToggleableHeaderNode.FontType;
+        set => ToggleableHeaderNode.FontType = value;
+    }
+
+    /// <inheritdoc />
+    public TextFlags TextFlags {
+        get => ToggleableHeaderNode.TextFlags;
+        set => ToggleableHeaderNode.TextFlags = value;
+    }
+
+    /// <inheritdoc />
+    public uint FontSize {
+        get => ToggleableHeaderNode.FontSize;
+        set => ToggleableHeaderNode.FontSize = value;
     }
 
     /// <inheritdoc />
@@ -84,6 +132,24 @@ public class CollapsingHeaderNode : LayoutListNode, ICollapsingHeaderNode {
         }
     }
 
+    /// <inheritdoc />
+    public override IEnumerable<NodeBase> NavigationChildren {
+        get {
+            yield return ToggleableHeaderNode;
+            foreach (var node in NodeList) {
+                yield return node;
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    protected override void OnNavigationUpdate()
+        => NavigationTree.LinkAdjacentNavigationGroups(NavigationChildren, LayoutOrientation.Vertical);
+
+    /// <inheritdoc />
+    protected override IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge)
+        => NavigationTree.GetSequentialTargets(NavigationChildren, LayoutOrientation.Vertical, edge);
+
     /// <summary>
     /// Calculates the height of the node when not collapsed, based on the header and child nodes.
     /// </summary>
@@ -98,11 +164,6 @@ public class CollapsingHeaderNode : LayoutListNode, ICollapsingHeaderNode {
     }
 
     /// <inheritdoc />
-    protected override void OnUpdateControllerNav() {
-        // Not implemented yet.
-    }
-
-    /// <inheritdoc />
     public void Collapse(bool playSoundEffect = true)
         => ToggleableHeaderNode.Collapse(playSoundEffect);
 
@@ -113,6 +174,10 @@ public class CollapsingHeaderNode : LayoutListNode, ICollapsingHeaderNode {
     /// <inheritdoc />
     public void Toggle(bool playSoundEffect = true)
         => ToggleableHeaderNode.Toggle(playSoundEffect);
+
+    /// <inheritdoc />
+    public void SetCollapsed(bool isCollapsed, bool playSoundEffect = true)
+        => ToggleableHeaderNode.SetCollapsed(isCollapsed, playSoundEffect);
 
     private ToggleableHeaderNode ToggleableHeaderNode { get; }
 }

@@ -14,12 +14,14 @@ public class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListIte
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => {
-            if (searchRegex.IsMatch(option.Name.ToString())) return true;
-            if (searchRegex.IsMatch(option.Abbreviation.ToString())) return true;
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => {
+                if (searchRegex.IsMatch(option.Name.ToString())) return true;
+                if (searchRegex.IsMatch(option.Abbreviation.ToString())) return true;
 
-            return false;
-        }).ToList();
+                return false;
+            }),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

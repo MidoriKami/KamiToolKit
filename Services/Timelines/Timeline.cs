@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.System.Memory;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -140,7 +141,7 @@ public unsafe class Timeline : IDisposable {
         if (animation is null) return null;
 
         var keyGroup = animation->KeyGroups.GetPointer((int)type);
-        for (var i = 0; i < keyGroup->KeyFrameCount; i++) {
+        foreach (var i in Enumerable.Range(0, keyGroup->KeyFrameCount)) {
             var keyFrame = &keyGroup->KeyFrames[i];
 
             if (keyFrame->FrameIdx == frameIndex) {
@@ -155,7 +156,7 @@ public unsafe class Timeline : IDisposable {
         if (InternalTimeline is null) return null;
         if (InternalTimeline->Resource is null) return null;
 
-        for (var index = 0; index < InternalTimeline->Resource->AnimationCount; index++) {
+        foreach (var index in Enumerable.Range(0, InternalTimeline->Resource->AnimationCount)) {
             var animation = &InternalTimeline->Resource->Animations[index];
 
             if (animation->StartFrameIdx <= frameId && frameId <= animation->EndFrameIdx)

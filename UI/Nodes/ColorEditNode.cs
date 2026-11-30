@@ -166,7 +166,7 @@ public class ColorEditNode : SimpleComponentNode, IColorEditNode {
 
     private ColorPickerAddon CreateColorPicker() => colorPicker = new ColorPickerAddon {
         InternalName = "ColorPicker",
-        Title = String.ToString(),
+        Title = String.IsEmpty ? "Color Picker" : String.ToString(),
         DefaultColor = DefaultColor,
         InitialColor = committedColor,
     };

@@ -15,14 +15,16 @@ public class ItemSearchAddon : AbstractSearchAddon<Item, ItemListItemNode> {
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 
-        ResultsListNode?.Options = OptionsList.Where(option => {
-            if (searchRegex.IsMatch(option.Name.ToString())) return true;
+        ResultsListNode?.Options = [
+            .. OptionsList.Where(option => {
+                if (searchRegex.IsMatch(option.Name.ToString())) return true;
 
-            var uiCategory = option.ItemUICategory.ValueNullable;
-            if (uiCategory is not null && searchRegex.IsMatch(uiCategory.Value.Name.ToString())) return true;
+                var uiCategory = option.ItemUICategory.ValueNullable;
+                if (uiCategory is not null && searchRegex.IsMatch(uiCategory.Value.Name.ToString())) return true;
 
-            return false;
-        }).ToList();
+                return false;
+            }),
+        ];
 
         base.OnSearchInputReceived(searchString);
     }

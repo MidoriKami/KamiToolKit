@@ -8,7 +8,7 @@ using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.Internal.Nodes;
-using KamiToolKit.UI.Nodes.ComponentNode;
+using KamiToolKit.UI.Nodes.Components;
 using Lumina.Data.Parsing.Uld;
 using Lumina.Text.ReadOnly;
 
@@ -349,7 +349,7 @@ public class NestableTreeListNode<T, TU> : ResNode, INestableTreeListNode<T, TU>
                         headerNode.Height = 28.0f;
                         headerNode.String = row.Header;
                         headerNode.IsVisible = true;
-                        headerNode.IsCollapsed = CollapsedEntries.Contains(row.Path);
+                        headerNode.SetCollapsed(CollapsedEntries.Contains(row.Path), false);
                         headerNode.Y = position;
                         break;
 

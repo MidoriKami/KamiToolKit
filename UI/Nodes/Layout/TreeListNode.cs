@@ -7,7 +7,7 @@ using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.Internal.Nodes;
-using KamiToolKit.UI.Nodes.ComponentNode;
+using KamiToolKit.UI.Nodes.Components;
 using Lumina.Data.Parsing.Uld;
 using Lumina.Text.ReadOnly;
 
@@ -306,7 +306,7 @@ public class TreeListNode<T, TU> : ResNode, ITreeListNode<T, TU> where TU : Tree
                 headerNode.Height = 28.0f;
                 headerNode.String = header;
                 headerNode.IsVisible = true;
-                headerNode.IsCollapsed = isCollapsed;
+                headerNode.SetCollapsed(isCollapsed, false);
 
                 headerNode.Y = position;
                 position += headerNode.Height + ItemSpacing;
