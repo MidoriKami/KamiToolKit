@@ -760,6 +760,34 @@ public abstract class NodeBuilder {
         => TabBar(configure, out _);
 
     /// <summary>
+    /// Adds a <see cref="TabBarNode"/> with specified tab initialization actions.
+    /// </summary>
+    /// <remarks>
+    /// Builds a standard tab bar, this does not include content nodes, if you need content areas as well use TabbedContent.
+    /// </remarks>
+    public NodeBuilder TabBar(Action<TabBarBuilder> buildTabs, out TabBarNode node, Action<ITabBarNode>? configure = null) {
+        node = new TabBarNode {
+            Size = new Vector2(100.0f, 24.0f),
+        };
+
+        var tabBarBuilder = new TabBarBuilder(node);
+        buildTabs(tabBarBuilder);
+
+        configure?.Invoke(node);
+
+        return AddNode(node);
+    }
+
+    /// <summary>
+    /// Adds a <see cref="TabBarNode"/> with specified tab initialization actions.
+    /// </summary>
+    /// <remarks>
+    /// Builds a standard tab bar, this does not include content nodes, if you need content areas as well use TabbedContent.
+    /// </remarks>
+    public NodeBuilder TabBar(Action<TabBarBuilder> buildTabs, Action<ITabBarNode>? configure = null)
+        => TabBar(buildTabs, out _, configure);
+
+    /// <summary>
     /// Adds a <see cref="TabbedContentNode"/>, a tab bar with associated content areas.
     /// </summary>
     public NodeBuilder TabbedContent(Action<TabbedContentBuilder> buildTabs, out TabbedContentNode node, Action<ITabbedContentNode>? configure = null, Action? tabChanged = null) {
