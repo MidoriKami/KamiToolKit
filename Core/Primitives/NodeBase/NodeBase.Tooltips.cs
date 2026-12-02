@@ -3,12 +3,11 @@ using FFXIVClientStructs.FFXIV.Client.Enums;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.Interop;
 using KamiToolKit.Data;
-using KamiToolKit.Core.Interfaces;
 using Lumina.Text.ReadOnly;
 
 namespace KamiToolKit.Core.Primitives;
 
-public unsafe partial class NodeBase : ITextTooltip, IActionTooltip, IItemTooltip, IInventoryItemTooltip {
+public unsafe partial class NodeBase {
 
     private AtkTooltipType tooltipType = AtkTooltipType.None;
     private bool tooltipEventsRegistered;
