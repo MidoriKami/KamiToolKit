@@ -132,6 +132,33 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
     }
 
     /// <inheritdoc />
+    public void AddLazyTab(ReadOnlySeString label, Action<VerticalListNode> buildTabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null) {
+        var index = NodeList.Count - 1;
+
+        var tabContents = new VerticalListNode {
+            StretchWidth = true,
+            IsVisible = index is 0,
+        };
+
+        var isBuilt = index is 0;
+        if (isBuilt) {
+            buildTabContents(tabContents);
+        }
+
+        AddNode(tabContents);
+
+        tabBarNode.AddTab(label, () => {
+            if (!isBuilt) {
+                buildTabContents(tabContents);
+                isBuilt = true;
+            }
+
+            HandleTabClick(index);
+            tabChanged?.Invoke();
+        }, tooltip);
+    }
+
+    /// <inheritdoc />
     public void AddTab<T>(ReadOnlySeString label, out T tabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null) where T : NodeBase, new() {
         var index = NodeList.Count - 1;
 

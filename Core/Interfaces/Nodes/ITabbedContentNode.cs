@@ -17,6 +17,11 @@ public interface ITabbedContentNode : ILayoutUpdatable, ILayoutFiller, INode {
     void AddTab(ReadOnlySeString label, out VerticalListNode tabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null);
 
     /// <summary>
+    /// Adds a tab whose contents are built the first time the tab is selected.
+    /// </summary>
+    void AddLazyTab(ReadOnlySeString label, Action<VerticalListNode> buildTabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null);
+
+    /// <summary>
     /// Adds a generic node based on the provided templated type and outputs the built node.
     /// </summary>
     void AddTab<T>(ReadOnlySeString label, out T tabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null) where T : NodeBase, new();
