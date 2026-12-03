@@ -132,7 +132,7 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
     }
 
     /// <inheritdoc />
-    public void AddLazyTab(ReadOnlySeString label, Action<VerticalListNode> buildTabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null) {
+    public void AddTab(ReadOnlySeString label, Action<VerticalListNode> buildTabContents, ReadOnlySeString? tooltip = null, Action? tabChanged = null) {
         var index = NodeList.Count - 1;
 
         var tabContents = new VerticalListNode {
