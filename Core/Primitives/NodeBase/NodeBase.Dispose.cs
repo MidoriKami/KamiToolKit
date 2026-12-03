@@ -6,6 +6,7 @@ using Dalamud.Plugin.Services;
 using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.System.Memory;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using FFXIVClientStructs.Interop;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Internal.Classes;
 
@@ -35,8 +36,6 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// </remarks>
     protected bool IsDisposed { get; private set; }
 
-    private static int logIndent = -1;
-
     private AtkResNode.Delegates.Destroy destroyFunction = null!;
 
     private AtkResNode.AtkResNodeVirtualTable* originalVirtualTable;
@@ -63,64 +62,77 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// <remarks>
     /// Must be invoked from the main game thread.
     /// </remarks>
-    public void Dispose() {
-        try {
-            logIndent++;
-            LogIndented($"Beginning Dispose for {GetType()}", true);
-            logIndent++;
+    public void Dispose()
+        => DisposeNode(isRootDisposal: true);
 
+    private void DisposeNode(bool isRootDisposal) {
+        try {
             if (IsDisposed) {
-                LogIndented("Node was already disposed, skipping.", EnableFullLogging);
                 return;
             }
 
             if (!ThreadSafety.IsMainThread) {
-                LogIndented($"{GetType()}'s Dispose must be called from the main thread.", EnableFullLogging);
                 return;
             }
 
-            if (!IsNodeValid()) {
-                IPluginLog.Get().Warning("Invalid node, dispose aborted.");
-                return;
+            if (isRootDisposal) {
+                RemoveUldManagerReferencesForTree(this);
             }
 
-            LogIndented("Disposing Children", EnableFullLogging);
             foreach (var child in ChildNodes.ToList()) {
                 child.suppressAddonUpdate = true;
-                child.Dispose();
+                child.DisposeNode(isRootDisposal: false);
             }
-            LogIndented("Children Disposed", EnableFullLogging);
             ChildNodes.Clear();
 
-            LogIndented("Disposing Tooltip Events", EnableFullLogging);
             UnregisterTooltipEvents();
 
-            LogIndented("Clearing Native Focus", EnableFullLogging);
             AtkStage.Instance()->ClearNodeFocus(ResNode);
 
-            LogIndented("Detaching From UI", EnableFullLogging);
             DetachNode();
 
-            LogIndented("Disposing Timeline", EnableFullLogging);
             Timeline?.Dispose();
             ResNode->Timeline = null;
 
-            LogIndented("Invoking Native Dispose", EnableFullLogging);
-            Dispose(false);
+            Dispose(isNativeDestructor: false);
         }
         catch (Exception e) {
             IPluginLog.Get().Exception(e);
-        } finally {
-            logIndent--;
-            LogIndented("Dispose Complete", true);
-            logIndent--;
         }
     }
 
-    private static void LogIndented(string message, bool enableLogging) {
-        if (!enableLogging) return;
+    /// <summary>
+    /// Each and every node in the tree needs to be removed from a parent AtkUldManager of some kind,
+    /// but doing this individually for each and every node is slow, so instead we'll batch them and remove them all.
+    /// </summary>
+    private static void RemoveUldManagerReferencesForTree(NodeBase root) {
+        var nodesByManager = new Dictionary<Pointer<AtkUldManager>, HashSet<nint>>();
 
-        IPluginLog.Get().Verbose(new string(' ', logIndent * 2) + message);
+        // Collect AtkUldManager -> [ Custom Nodes ]
+        foreach (var node in GetAllChildren(root).Prepend(root)) {
+            if (node.ParentUldManager is null) continue;
+
+            var uldManagerPointer = node.ParentUldManager;
+            if (!nodesByManager.TryGetValue(uldManagerPointer, out var nodes)) {
+                nodes = [];
+                nodesByManager.Add(uldManagerPointer, nodes);
+            }
+
+            nodes.Add(node);
+            node.ParentUldManager = null;
+        }
+
+        // Clear [ Custom Nodes ] from each AtkUldManager.
+        foreach (var (uldManagerPointer, nodes) in nodesByManager) {
+            try {
+
+                // This is a batched removal, more efficient than per-node, only triggers one update per AtkUldManager.
+                uldManagerPointer.Value->RemoveNodesFromObjectList(nodes);
+            }
+            catch (Exception e) {
+                IPluginLog.Get().Exception(e);
+            }
+        }
     }
 
     internal static void WarnLeakedNodes() {
@@ -176,14 +188,6 @@ public abstract unsafe partial class NodeBase : IDisposable {
         DisableEditMode(NodeEditMode.Move | NodeEditMode.Resize);
     }
 
-    private bool IsNodeValid() {
-        if (ResNode is null) return false;
-        if (ResNode->VirtualTable is null) return false;
-        if (ResNode->VirtualTable == AtkEventTarget.StaticVirtualTablePointer) return false;
-
-        return true;
-    }
-
     /// <summary>
     /// Replaces this node's entire virtual table to ensure that C#'s managed space gets notified of the game's unmanaged node dtor.
     /// </summary>
@@ -208,7 +212,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// Pinned managed function that is used to replace the native virtual tables dtor function pointer.
     /// </summary>
     protected void Destroy(AtkResNode* thisPtr, bool free) {
-        Dispose(true);
+        Dispose(isNativeDestructor: true);
 
         originalVirtualTable->Destroy(thisPtr, free);
 
@@ -240,9 +244,4 @@ public abstract unsafe partial class NodeBase : IDisposable {
 
         IsDisposed = true;
     }
-
-    /// <summary>
-    /// When true, enables hyper verbose node disposal logging.
-    /// </summary>
-    private static bool EnableFullLogging => false;
 }
