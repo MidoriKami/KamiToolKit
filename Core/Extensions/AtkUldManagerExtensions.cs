@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using Dalamud.Plugin.Services;
@@ -58,12 +59,42 @@ public static unsafe class AtkUldManagerExtensions {
         /// </summary>
         public void RemoveNodeFromObjectList(NodeBase node) {
             if (!manager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)) return;
-            manager.RemoveNodeFromObjectList(node.ResNode);
 
-            foreach (var child in NodeBase.GetLocalChildren(node)) {
-                manager.RemoveNodeFromObjectList(child.ResNode);
+            var nodesToRemove = new HashSet<nint>();
+            if (node.ResNode is not null) {
+                nodesToRemove.Add((nint)node.ResNode);
             }
 
+            foreach (var child in NodeBase.GetLocalChildren(node)) {
+                if (child.ResNode is not null) {
+                    nodesToRemove.Add((nint)child.ResNode);
+                }
+            }
+
+            manager.RemoveNodesFromObjectList(nodesToRemove);
+        }
+
+        /// <summary>
+        /// Removes a group of nodes from this UldManager's object list and refreshes the draw list once.
+        /// </summary>
+        public void RemoveNodesFromObjectList(HashSet<nint> nodesToRemove) {
+            if (!manager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)) return;
+
+            var objects = manager.Objects;
+            var oldSize = objects->NodeCount;
+            var newSize = 0;
+
+            for (var readIndex = 0; readIndex < oldSize; readIndex++) {
+                var node = objects->NodeList[readIndex];
+                if (nodesToRemove.Contains((nint)node)) continue;
+
+                objects->NodeList[newSize] = node;
+                newSize++;
+            }
+
+            if (newSize == oldSize) return;
+
+            objects->NodeCount = newSize;
             manager.UpdateDrawNodeList();
         }
 
@@ -74,25 +105,21 @@ public static unsafe class AtkUldManagerExtensions {
             if (!manager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)) return;
             if (node is null) return;
 
-            // If the node isn't in the object list, skip.
-            if (!manager.IsNodeInObjectList(node)) return;
+            var objects = manager.Objects;
+            var oldSize = objects->NodeCount;
+            var newSize = 0;
 
-            var oldSize = manager.Objects->NodeCount;
-            var newSize = oldSize - 1;
-            var newBuffer = (AtkResNode**)IMemorySpace.GetUISpace()->AllocateZeroedArray<nint>(newSize);
+            for (var readIndex = 0; readIndex < oldSize; readIndex++) {
+                var currentNode = objects->NodeList[readIndex];
+                if (currentNode == node) continue;
 
-            var newIndex = 0;
-            foreach (var index in Enumerable.Range(0, oldSize)) {
-                if (manager.Objects->NodeList[index] != node) {
-                    newBuffer[newIndex] = manager.Objects->NodeList[index];
-                    newIndex++;
-                }
+                objects->NodeList[newSize] = currentNode;
+                newSize++;
             }
 
-            // Size Parameter is unused by the allocator, pending removal in CS
-            IMemorySpace.Free(manager.Objects->NodeList, 0);
-            manager.Objects->NodeList = newBuffer;
-            manager.Objects->NodeCount = newSize;
+            if (newSize == oldSize) return;
+
+            objects->NodeCount = newSize;
         }
 
         /// <summary>
