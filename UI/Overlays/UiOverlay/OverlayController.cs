@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Dalamud.Game.Addon.Lifecycle;
 using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Plugin.Services;
@@ -17,7 +18,7 @@ namespace KamiToolKit.UI.Overlays.UiOverlay;
 /// <summary>
 /// Overlay controller for interacting with various overlay addons for displaying ui elements as part of the HUD.
 /// </summary>
-public unsafe class OverlayController : IDisposable {
+public class OverlayController : IDisposable, IAsyncDisposable {
 
     private readonly Dictionary<OverlayLayer, List<OverlayNode>> overlayNodes = [];
     private readonly Dictionary<OverlayLayer, OverlayAddonState> addonState = [];
@@ -31,7 +32,7 @@ public unsafe class OverlayController : IDisposable {
     /// This must be done from the main game thread.
     /// The added node is then owned by the overlay.
     /// </remarks>
-    public void AddNode(OverlayNode node) {
+    public unsafe void AddNode(OverlayNode node) {
         ThreadSafety.AssertMainThread();
 
         overlayNodes.TryAdd(node.OverlayLayer, []);
@@ -124,6 +125,10 @@ public unsafe class OverlayController : IDisposable {
         overlayNodes.Clear();
     }
 
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
+        => await IFramework.Get().Run(Dispose);
+
     //
     // State management (framework thread)
     //
@@ -157,7 +162,7 @@ public unsafe class OverlayController : IDisposable {
         }
     }
 
-    private void CheckNameplateReady() {
+    private unsafe void CheckNameplateReady() {
         var nameplate = RaptureAtkUnitManager.Instance()->GetAddonByName("NamePlate");
         if (nameplate is null) return;
         if (!nameplate->IsReady) return;
@@ -179,7 +184,7 @@ public unsafe class OverlayController : IDisposable {
         controllerState = ControllerState.WaitForReady;
     }
 
-    private void CheckOverlayAddonsReady() {
+    private unsafe void CheckOverlayAddonsReady() {
         var totalAddons = Enum.GetValues<OverlayLayer>().Length;
         var totalAddonsReady = 0;
 
@@ -200,7 +205,7 @@ public unsafe class OverlayController : IDisposable {
         }
     }
 
-    private void AttachAllNodes(OverlayLayer layer) {
+    private unsafe void AttachAllNodes(OverlayLayer layer) {
         if (!overlayNodes.TryGetValue(layer, out var list)) return;
 
         var overlayAddon = RaptureAtkUnitManager.Instance()->GetAddonByName(layer.Description);
@@ -233,7 +238,7 @@ public unsafe class OverlayController : IDisposable {
         BeginStateCheck();
     }
 
-    private void OnOverlayAddonFinalize(AddonEvent type, AddonArgs args) {
+    private unsafe void OnOverlayAddonFinalize(AddonEvent type, AddonArgs args) {
         var addon = (AtkUnitBase*)args.Addon.Address;
         var overlayLayer = addon->DepthLayer.GetOverlayLayer();
 
@@ -248,7 +253,7 @@ public unsafe class OverlayController : IDisposable {
         addonState[overlayLayer] = OverlayAddonState.None;
     }
 
-    private void OnOverlayAddonUpdate(AddonEvent type, AddonArgs args) {
+    private unsafe void OnOverlayAddonUpdate(AddonEvent type, AddonArgs args) {
         var addon = (AtkUnitBase*)args.Addon.Address;
         var overlayLayer = addon->DepthLayer.GetOverlayLayer();
 
@@ -271,7 +276,7 @@ public unsafe class OverlayController : IDisposable {
         IsOverlayAddon = true,
     };
 
-    private void UpdateNodeListsForOverlay(OverlayLayer layer) {
+    private unsafe void UpdateNodeListsForOverlay(OverlayLayer layer) {
         var overlayAddon = RaptureAtkUnitManager.Instance()->GetAddonByName(layer.Description);
         if (overlayAddon is not null) {
             overlayAddon->UldManager.UpdateDrawNodeList();
