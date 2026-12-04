@@ -9,7 +9,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a tabbed content node container.
 /// </summary>
-public interface ITabbedContentNode : ILayoutUpdatable, ILayoutFiller, INode {
+public interface ITabbedContentNode : ITabBarNode, ILayoutUpdatable, ILayoutFiller {
 
     /// <summary>
     /// Adds a tab and a vertical list content area, and outputs the built <see cref="VerticalListNode"/>.

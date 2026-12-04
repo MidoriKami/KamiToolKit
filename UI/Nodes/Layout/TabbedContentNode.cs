@@ -193,4 +193,41 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
 
         OnTabChanged?.Invoke();
     }
+
+    /// <inheritdoc />
+    public ICollection<TabBarEntry> InitialEntries {
+        init {
+            foreach (var tabBarEntry in value) {
+                AddTab(tabBarEntry);
+            }
+        }
+    }
+
+    /// <inheritdoc />
+    public void SelectTab(ReadOnlySeString tabName)
+        => tabBarNode.SelectTab(tabName);
+
+    /// <inheritdoc />
+    public void DisableTab(ReadOnlySeString tabName)
+        => tabBarNode.DisableTab(tabName);
+
+    /// <inheritdoc />
+    public void EnableTab(ReadOnlySeString tabName)
+        => tabBarNode.EnableTab(tabName);
+
+    /// <inheritdoc />
+    public void ToggleTab(ReadOnlySeString tabName)
+        => tabBarNode.ToggleTab(tabName);
+
+    /// <inheritdoc />
+    public void RemoveTab(ReadOnlySeString tabName)
+        => tabBarNode.RemoveTab(tabName);
+
+    /// <inheritdoc />
+    public void AddTab(TabBarEntry entry)
+        => tabBarNode.AddTab(entry);
+
+    /// <inheritdoc />
+    public void AddTab(ReadOnlySeString name, Action? callback = null, ReadOnlySeString? tooltip = null, bool isEnabled = true)
+        => tabBarNode.AddTab(name, callback, tooltip, isEnabled);
 }
