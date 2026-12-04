@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a text input node.
 /// </summary>
-public interface ITextInputNode : IFocusable, IPlaceholderText, INode {
+public interface ITextInputNode : IFocusable, IPlaceholderText, IComponentNode {
 
     /// <summary>
     /// Gets or sets the maximum number of characters allowed.

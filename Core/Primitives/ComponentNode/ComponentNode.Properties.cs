@@ -1,5 +1,5 @@
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Core.Interfaces;
+using KamiToolKit.Core.Interfaces.Nodes;
 using KamiToolKit.UI.Nodes;
 
 namespace KamiToolKit.Core.Primitives;
@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Primitives;
 /// <summary>
 /// Abstract implementation of the base class for all component nodes use in KamiToolKit.
 /// </summary>
-public abstract unsafe partial class ComponentNode(NodeType nodeType) : NodeBase<AtkComponentNode>(nodeType), INavigationTarget {
+public abstract unsafe partial class ComponentNode(NodeType nodeType) : NodeBase<AtkComponentNode>(nodeType), IComponentNode {
 
     /// <summary>
     /// Gets the collision node used for this component node.
@@ -66,5 +66,15 @@ public abstract unsafe partial class ComponentNode(NodeType nodeType) : NodeBase
     public NodeBase FocusNode {
         get => field ?? CollisionNode;
         protected set;
+    }
+
+    /// <inheritdoc/>
+    public virtual bool IsEnabled {
+        get => NodeFlags.HasFlag(NodeFlags.Enabled);
+        set {
+            if (IsEnabled != value) {
+                ComponentBase->SetEnabledState(value);
+            }
+        }
     }
 }

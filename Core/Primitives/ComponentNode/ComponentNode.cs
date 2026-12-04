@@ -56,18 +56,6 @@ public abstract unsafe class ComponentNode<T, TU> : ComponentNode, IFocusable wh
     public static implicit operator TU*(ComponentNode<T, TU> node)
         => node.Data;
 
-    /// <summary>
-    /// Gets or sets whether the component is in an enabled state. Default is enabled.
-    /// </summary>
-    public virtual bool IsEnabled {
-        get => NodeFlags.HasFlag(NodeFlags.Enabled);
-        set {
-            if (IsEnabled != value) {
-                ComponentBase->SetEnabledState(value);
-            }
-        }
-    }
-
     /// <inheritdoc/>
     public bool IsFocused { get; set; }
 

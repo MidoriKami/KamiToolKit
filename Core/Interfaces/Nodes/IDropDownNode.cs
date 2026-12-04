@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a DropDown node.
 /// </summary>
-public interface IDropDownNode<T> : ICollapsible, IOptionSelectable<T>, IPlaceholderText, ILayoutFiller, INode {
+public interface IDropDownNode<T> : ICollapsible, IOptionSelectable<T>, IPlaceholderText, ILayoutFiller, IComponentNode {
 
     /// <summary>
     /// Gets or sets the maximum number of options to show.
