@@ -36,7 +36,10 @@ public unsafe class OverlayController : IDisposable {
 
         overlayNodes.TryAdd(node.OverlayLayer, []);
 
-        if (overlayNodes[node.OverlayLayer].Contains(node)) return;
+        if (overlayNodes[node.OverlayLayer].Contains(node)) {
+            IPluginLog.Get().Warning($"{node.GetType().Name} is already attached to the overlay.");
+            return;
+        }
 
         overlayNodes[node.OverlayLayer].Add(node);
 
