@@ -98,6 +98,7 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
         get => Component->EvaluatedString.AsSpan();
         set {
             Component->SetText(value);
+            CurrentTextNode.String = value;
             UpdatePlaceholderVisibility();
         }
     }
