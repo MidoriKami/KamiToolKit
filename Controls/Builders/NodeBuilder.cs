@@ -414,6 +414,29 @@ public abstract class NodeBuilder {
         => Combo(options, initialValue, onOptionSelected, labelDefinition, out _, configure);
 
     /// <summary>
+    /// Adds a <see cref="DropDownNode{T}"/> without an initial selection.
+    /// </summary>
+    public NodeBuilder Combo<TU>(List<TU> options, Action<TU> onOptionSelected, Func<TU, ReadOnlySeString> labelDefinition, out DropDownNode<TU> node, Action<IDropDownNode<TU>>? configure = null) {
+        node = new DropDownNode<TU> {
+            Size = new Vector2(100.0f, 24.0f),
+            GetLabelFunction = labelDefinition,
+            OnOptionSelected = onOptionSelected,
+            MaxListOptions = options.Count > 15 ? 15 : 5,
+            Options = options,
+        };
+
+        configure?.Invoke(node);
+
+        return AddNode(node);
+    }
+
+    /// <summary>
+    /// Adds a <see cref="DropDownNode{T}"/> without an initial selection.
+    /// </summary>
+    public NodeBuilder Combo<TU>(List<TU> options, Action<TU> onOptionSelected, Func<TU, ReadOnlySeString> labelDefinition, Action<IDropDownNode<TU>>? configure = null)
+        => Combo(options, onOptionSelected, labelDefinition, out _, configure);
+
+    /// <summary>
     /// Adds a <see cref="DropDownNode{T}"/> predefined as an enum DropDownNode.
     /// </summary>
     public NodeBuilder Combo<TU>(TU initialValue, Action<TU> onOptionSelected, out DropDownNode<TU> node, Action<IDropDownNode<TU>>? configure = null) where TU : struct, Enum
