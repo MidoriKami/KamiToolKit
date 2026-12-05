@@ -34,6 +34,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         if (button is null) return;
 
         ClickHandler(button);
+        button.OnClick?.Invoke();
     }
 
     /// <inheritdoc />
