@@ -177,14 +177,8 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
             Component->PlaySoundEffect();
         }
 
-        DropDownFocusCollisionNode.ReattachNode(this);
-        PopupContainerNode.ReattachNode(this);
-
         DropDownFocusCollisionNode.IsVisible = false;
         DropDownFocusCollisionNode.Size = new Vector2(0.0f, 0.0f);
-
-        // Need to reset position after reattaching, so screen position is recalculated correctly
-        PopupContainerNode.Position = Size with { X = 0.0f } + new Vector2(4.0f, -4.0f);
 
         SetFocus();
 

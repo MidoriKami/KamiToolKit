@@ -263,7 +263,7 @@ public abstract unsafe partial class NodeBase {
         if (ParentUldManager is not null) {
             ParentUldManager->AddNodeToObjectList(this);
 
-            foreach (var child in GetAllChildren(this)) {
+            foreach (var child in GetLocalChildren(this)) {
                 child.ParentUldManager = ParentUldManager;
             }
 
