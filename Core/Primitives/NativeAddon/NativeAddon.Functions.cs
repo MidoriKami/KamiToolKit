@@ -87,10 +87,15 @@ public partial class NativeAddon {
             }
         }
 
+        // Trigger the addon to close next frame, the game will then begin its unload process including
+        // animations before it will actually delete the instance.
         await IFramework.Get().Run(Close);
 
+        // While this addon still exists, keep waiting.
         while (!IGameGui.Get().GetAddonByName(InternalName).IsNull) {
-            await Task.Delay(16);
+
+            // Awaits the next game tick before checking if the addon is still not null yet.
+            await IFramework.Get().Run(static () => { });
         }
     }
 
