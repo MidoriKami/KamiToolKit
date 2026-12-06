@@ -91,8 +91,6 @@ public class TerritoryTypeListItemNode : ListItemNode<TerritoryType>, IListItemN
             TextColor = ColorHelper.GetColor(3),
         };
         TerritoryRowIdTextNode.AttachNode(this);
-
-        KamiToolKitLibrary.PluginInterface.Inject(this);
     }
 
     /// <inheritdoc />

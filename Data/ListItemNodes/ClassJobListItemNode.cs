@@ -66,9 +66,7 @@ public class ClassJobListItemNode : ListItemNode<ClassJob>, IListItemNode {
     /// Constructs a new <see cref="ClassJobListItemNode"/>
     /// </summary>
     public ClassJobListItemNode() {
-        ClassJobIconImageNode = new IconImageNode {
-            FitTexture = true,
-        };
+        ClassJobIconImageNode = new IconImageNode();
         ClassJobIconImageNode.AttachNode(this);
 
         ClassJobNameTextNode = new TextNode {
@@ -94,8 +92,6 @@ public class ClassJobListItemNode : ListItemNode<ClassJob>, IListItemNode {
             TextColor = ColorHelper.GetColor(3),
         };
         ClassJobIdTextNode.AttachNode(this);
-
-        KamiToolKitLibrary.PluginInterface.Inject(this);
     }
 
     /// <inheritdoc />
