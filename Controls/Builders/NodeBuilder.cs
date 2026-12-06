@@ -610,6 +610,15 @@ public abstract class NodeBuilder {
     }
 
     /// <summary>
+    /// Adds an empty virtualized list via <see cref="ListNode{T,TU}"/>.
+    /// </summary>
+    /// <remarks>
+    /// This version is without a <see cref="ListNode{T,TU}.OnOptionSelected"/> callback, so it assumes you want the options to not be selectable.
+    /// </remarks>
+    public NodeBuilder List<TU, TV>(out ListNode<TU, TV> node, Action<IListNode<TU, TV>>? configure = null) where TV : ListItemNode<TU>, IListItemNode, new()
+        => List([], out node, configure);
+
+    /// <summary>
     /// Adds a virtualized list via <see cref="ListNode{T,TU}"/>.
     /// </summary>
     /// <remarks>
@@ -617,6 +626,15 @@ public abstract class NodeBuilder {
     /// </remarks>
     public NodeBuilder List<TU, TV>(List<TU> options, Action<IListNode<TU, TV>>? configure = null) where TV : ListItemNode<TU>, IListItemNode, new()
         => List(options, out _, configure);
+
+    /// <summary>
+    /// Adds an empty virtualized list via <see cref="ListNode{T,TU}"/>.
+    /// </summary>
+    /// <remarks>
+    /// This version is without a <see cref="ListNode{T,TU}.OnOptionSelected"/> callback, so it assumes you want the options to not be selectable.
+    /// </remarks>
+    public NodeBuilder List<TU, TV>(Action<IListNode<TU, TV>>? configure = null) where TV : ListItemNode<TU>, IListItemNode, new()
+        => List([], configure);
 
     /// <summary>
     /// Adds a virtualized list via <see cref="ListNode{T,TU}"/>.
@@ -756,6 +774,22 @@ public abstract class NodeBuilder {
 
         return this;
     }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand checkbox.
+    /// </summary>
+    public NodeBuilder CheckboxRow(ReadOnlySeString label, bool value, Action<bool> onChecked, out CheckboxNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ICheckboxNode>? configureCheckbox = null) {
+        CheckboxNode checkboxNode = null!;
+        Row(label, builder => builder.Checkbox(string.Empty, value, onChecked, out checkboxNode, configureCheckbox), ratios, configureSplit);
+        node = checkboxNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand checkbox.
+    /// </summary>
+    public NodeBuilder CheckboxRow(ReadOnlySeString label, bool value, Action<bool> onChecked, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ICheckboxNode>? configureCheckbox = null)
+        => CheckboxRow(label, value, onChecked, out _, ratios, configureSplit, configureCheckbox);
 
     /// <summary>
     /// Adds a <see cref="TabBarNode"/>.
