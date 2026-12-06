@@ -38,6 +38,15 @@ public unsafe partial class NativeAddon {
     protected virtual void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan) { }
 
     /// <summary>
+    /// Attach point to edit text nodes with placeholders, after <see cref="OnSetup"/> has initialized placeholder texts.
+    /// </summary>
+    /// <remarks>
+    /// When a node with TextId is setup, its string is set and the game forces the nodes visibility,
+    /// this override will allow you to overrule that behavior when needed.
+    /// </remarks>
+    protected virtual void OnPostTextSetup() { }
+
+    /// <summary>
     /// OnShow Callback for an addon, this is called when the window is opened.
     /// </summary>
     /// <remarks>
@@ -199,6 +208,13 @@ public unsafe partial class NativeAddon {
 
         // Initialize all TextId fields that were attached in OnSetup
         addon->UldManager.SetupTextRecursive();
+
+        try {
+            OnPostTextSetup();
+        }
+        catch (Exception e) {
+            IPluginLog.Get().Exception(e);
+        }
 
         isSetup = true;
     }
