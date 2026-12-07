@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
@@ -16,6 +18,25 @@ namespace KamiToolKit.Controls.Search;
 /// Abstract class representing a search window.
 /// </summary>
 public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>, IListItemNode, new() {
+
+    private TaskCompletionSource<IReadOnlyList<T>?>? asyncCompletionSource;
+
+    /// <summary>
+    /// Creates and shows a search addon of the specified derived type.
+    /// </summary>
+    /// <remarks>
+    /// This call can safely be awaited from the main thread.
+    /// However, after awaiting this call you will no longer be on the main thread.
+    /// </remarks>
+    /// <typeparam name="TV">The concrete search addon type to create.</typeparam>
+    /// <param name="cancellationToken">Token used to cancel the search operation.</param>
+    /// <returns>The confirmed options, or <see langword="null"/> if the user cancels or closes the addon.</returns>
+    public static Task<IReadOnlyList<T>?> ShowAsync<TV>(CancellationToken cancellationToken = default) where TV : AbstractSearchAddon<T, TU> {
+        var searchAddon = Activator.CreateInstance<TV>()
+                       ?? throw new InvalidOperationException($"Could not create search addon '{typeof(TV).Name}'.");
+
+        return searchAddon.ShowAsync(cancellationToken);
+    }
 
     /// <summary>
     /// List of all available options.
@@ -76,6 +97,7 @@ public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>
     /// </summary>
     protected virtual void OnConfirmClicked() {
         SelectedOptions = ResultsListNode?.SelectedOptions ?? [];
+        asyncCompletionSource?.TrySetResult(new List<T>(SelectedOptions));
         ConfirmedSelections?.Invoke(SelectedOptions);
         Close();
     }
@@ -85,6 +107,7 @@ public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>
     /// </summary>
     protected virtual void OnCancelClicked() {
         SelectedOptions = [];
+        asyncCompletionSource?.TrySetResult(null);
         Close();
     }
 
@@ -139,10 +162,37 @@ public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>
 
     /// <inheritdoc />
     protected override unsafe void OnFinalize(AtkUnitBase* addon) {
+        asyncCompletionSource?.TrySetResult(null);
+        asyncCompletionSource = null;
+
         LayoutContainer = null;
         SearchInputNode = null;
         ResultsListNode = null;
 
         base.OnFinalize(addon);
+    }
+
+    // Opens and blocks until either options are confirmed, or canceled/closed.
+    private async Task<IReadOnlyList<T>?> ShowAsync(CancellationToken cancellationToken = default) {
+        asyncCompletionSource = asyncCompletionSource is null
+                                    ? new TaskCompletionSource<IReadOnlyList<T>?>()
+                                    : throw new InvalidOperationException($"This search addon '{GetType().Name}' is already being shown.");
+
+        try {
+            cancellationToken.ThrowIfCancellationRequested();
+            await OpenAsync();
+            return await asyncCompletionSource.Task.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            // Suppress Cancellation Exceptions, a consumer of this API
+            // won't need to directly respond to a GameModification being unloaded.
+            return null;
+        }
+        finally {
+            asyncCompletionSource = null;
+
+            // Intentionally pass CancellationToken.None, we don't want disposal to be canceled.
+            await Task.Run(async () => await DisposeAsync(), CancellationToken.None).ConfigureAwait(false);
+        }
     }
 }
