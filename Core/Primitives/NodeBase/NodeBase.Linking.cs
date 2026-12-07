@@ -97,6 +97,33 @@ public abstract unsafe partial class NodeBase {
         RemoveParentAddonReferences();
     }
 
+    /// <summary>
+    /// Re-links and reattaches node to the target node
+    /// </summary>
+    /// <remarks>
+    /// Main use-case is DropDownNode's Popup List.
+    /// </remarks>
+    public void ReattachNode(AtkResNode* newTarget) {
+        if (ResNode == newTarget) {
+            IPluginLog.Get().Warning("Attempted to attach self to self, attach was aborted.");
+            return;
+        }
+
+        if (newTarget is null) return;
+
+        DetachNode();
+        AttachNode(newTarget);
+    }
+
+    /// <summary>
+    /// Initializes text placeholders for this node and its children.
+    /// </summary>
+    public void InitializeText() {
+        if (ParentUldManager is null) return;
+
+        ParentUldManager->SetupText();
+    }
+
     private void PerformManagedAttach(NativeAddon? targetAddon, NodePosition targetPosition = NodePosition.AsLastChild) {
         ThreadSafety.AssertMainThread();
         if (targetAddon is null) return;
@@ -201,18 +228,6 @@ public abstract unsafe partial class NodeBase {
         }
     }
 
-    internal void ReattachNode(AtkResNode* newTarget) {
-        if (ResNode == newTarget) {
-            IPluginLog.Get().Warning("Attempted to attach self to self, attach was aborted.");
-            return;
-        }
-
-        if (newTarget is null) return;
-
-        DetachNode();
-        AttachNode(newTarget);
-    }
-
     private void UnlinkFromNative() {
         NodeLinker.DetachNode(ResNode);
         ResNode->ParentNode = null;
@@ -267,8 +282,8 @@ public abstract unsafe partial class NodeBase {
                 child.ParentUldManager = ParentUldManager;
             }
 
-            if (this is TextNode { TextId: not 0 }) {
-                ParentUldManager->SetupText();
+            if (this is TextNode { TextId: not 0 } || GetLocalChildren(this).Any(child => child is TextNode { TextId: not 0 })) {
+                InitializeText();
             }
         }
 
