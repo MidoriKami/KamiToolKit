@@ -45,7 +45,7 @@ public partial class NativeAddon {
         await IFramework.Get().Run(Open);
 
         while (IGameGui.Get().GetAddonByName(InternalName).IsNull) {
-            await Task.Delay(16);
+            await IFramework.Get().Run(static () => { });
         }
     }
 
