@@ -12,7 +12,7 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> to implement a ClassJob search.
 /// </summary>
-public class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListItemNode>, ISearchAddon<ClassJob> {
+public sealed class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListItemNode>, ISearchAddon<ClassJob> {
 
     /// <summary>
     /// Constructs a new <see cref="ClassJobSearchAddon"/> instance.
@@ -26,6 +26,10 @@ public class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListIte
     /// <inheritdoc />
     public static Task<IReadOnlyList<ClassJob>?> ShowAsync(CancellationToken cancellationToken = default)
         => AbstractSearchAddon<ClassJob, ClassJobListItemNode>.ShowAsync<ClassJobSearchAddon>(cancellationToken);
+
+    /// <inheritdoc />
+    public static Task<IReadOnlyList<ClassJob>?> ShowAsync(IEnumerable<ClassJob> optionsList, CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<ClassJob, ClassJobListItemNode>.ShowAsync<ClassJobSearchAddon>(optionsList, cancellationToken);
 
     /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {

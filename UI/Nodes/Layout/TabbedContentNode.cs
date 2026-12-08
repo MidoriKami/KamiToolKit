@@ -150,7 +150,7 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
         tabBarNode.AddTab(label, () => {
             if (!isBuilt) {
                 buildTabContents(tabContents);
-                tabContents.InitializeText();
+                tabContents.InitializeTextRecursive();
                 isBuilt = true;
             }
 

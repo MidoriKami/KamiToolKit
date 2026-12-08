@@ -124,6 +124,15 @@ public abstract unsafe partial class NodeBase {
         ParentUldManager->SetupText();
     }
 
+    /// <summary>
+    /// Initializes text placeholders for this node and all child ULD managers.
+    /// </summary>
+    public void InitializeTextRecursive() {
+        if (ParentUldManager is null) return;
+
+        ParentUldManager->SetupTextRecursive();
+    }
+
     private void PerformManagedAttach(NativeAddon? targetAddon, NodePosition targetPosition = NodePosition.AsLastChild) {
         ThreadSafety.AssertMainThread();
         if (targetAddon is null) return;

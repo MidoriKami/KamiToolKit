@@ -29,6 +29,10 @@ public class ItemSearchAddon : AbstractSearchAddon<Item, ItemListItemNode>, ISea
         => AbstractSearchAddon<Item, ItemListItemNode>.ShowAsync<ItemSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
+    public static Task<IReadOnlyList<Item>?> ShowAsync(IEnumerable<Item> optionsList, CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<Item, ItemListItemNode>.ShowAsync<ItemSearchAddon>(optionsList, cancellationToken);
+
+    /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
         var searchRegex = searchString.AsRegex();
 

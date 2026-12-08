@@ -3,7 +3,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Dalamud.Plugin.Services;
 using KamiToolKit.Data.ListItemNodes;
+using KamiToolKit.Internal;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
 
@@ -12,7 +14,7 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> for use with TerritoryType lumina row entries.
 /// </summary>
-public class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>, ISearchAddon<TerritoryType> {
+public sealed class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>, ISearchAddon<TerritoryType> {
 
     /// <summary>
     /// Constructs a new <see cref="TerritoryTypeSearchAddon"/> instance.
@@ -21,11 +23,21 @@ public class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, Terri
     public TerritoryTypeSearchAddon() {
         InternalName = "TerritoryTypeSearch";
         Title = "Territory Search";
+        OptionsList = [
+            .. IDataManager.Get().GetExcelSheet<TerritoryType>()
+                .Where(territory => territory.RowId is not 0)
+                .Where(territory => territory.LoadingImage.RowId is not 0)
+                .Where(territory => territory.PlaceName.ValueNullable?.Name.ToString() is { Length: > 0 }),
+        ];
     }
 
     /// <inheritdoc />
     public static Task<IReadOnlyList<TerritoryType>?> ShowAsync(CancellationToken cancellationToken = default)
         => AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>.ShowAsync<TerritoryTypeSearchAddon>(cancellationToken);
+
+    /// <inheritdoc />
+    public static Task<IReadOnlyList<TerritoryType>?> ShowAsync(IEnumerable<TerritoryType> optionsList, CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>.ShowAsync<TerritoryTypeSearchAddon>(optionsList, cancellationToken);
 
     /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {

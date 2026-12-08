@@ -102,8 +102,7 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
                 layoutDirty = false;
                 DoUpdateLayout();
             }
-        }
-        finally {
+        } finally {
             isUpdatingLayout = false;
         }
 
@@ -221,25 +220,54 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
     }
 
     /// <summary>
-    /// Resizes children implementing <see cref="ILayoutFiller"/> to the remaining layout space.
+    /// Resizes children implementing <see cref="ILayoutFiller"/> to the remaining layout space
+    /// after reserving space for fixed-size children.
     /// </summary>
     private void UpdateLayoutFillerNodes() {
-        var remainingHeight = Height - FirstItemSpacing;
-        var remainingWidth = Width - FirstItemSpacing;
+        var visibleNodes = NodeList.Where(node => node.IsVisible).ToArray();
 
-        foreach (var node in NodeList) {
+        var verticalFillerCount = visibleNodes
+            .Count(node => node is ILayoutFiller filler && filler.LayoutFill.HasFlag(LayoutFill.Vertical));
+
+        var horizontalFillerCount = visibleNodes
+            .Count(node => node is ILayoutFiller filler && filler.LayoutFill.HasFlag(LayoutFill.Horizontal));
+
+        var spacing = ItemSpacing * Math.Max(0, visibleNodes.Length - 1);
+        var remainingHeight = Height - FirstItemSpacing - spacing;
+        var remainingWidth = Width - FirstItemSpacing - spacing;
+
+        foreach (var node in visibleNodes) {
             if (node is ILayoutFiller filler) {
-                if (filler.LayoutFill.HasFlag(LayoutFill.Vertical)) {
-                    node.Height = remainingHeight;
+                if (!filler.LayoutFill.HasFlag(LayoutFill.Vertical)) {
+                    remainingHeight -= node.Height;
                 }
 
-                if (filler.LayoutFill.HasFlag(LayoutFill.Horizontal)) {
-                    node.Width = remainingWidth;
+                if (!filler.LayoutFill.HasFlag(LayoutFill.Horizontal)) {
+                    remainingWidth -= node.Width;
                 }
             }
+            else {
+                remainingHeight -= node.Height;
+                remainingWidth -= node.Width;
+            }
+        }
 
-            remainingHeight -= node.Height + ItemSpacing;
-            remainingWidth -= node.Width + ItemSpacing;
+        if (verticalFillerCount > 0) {
+            var fillerHeight = Math.Max(0.0f, remainingHeight / verticalFillerCount);
+            foreach (var node in visibleNodes) {
+                if (node is ILayoutFiller filler && filler.LayoutFill.HasFlag(LayoutFill.Vertical)) {
+                    node.Height = fillerHeight;
+                }
+            }
+        }
+
+        if (horizontalFillerCount > 0) {
+            var fillerWidth = Math.Max(0.0f, remainingWidth / horizontalFillerCount);
+            foreach (var node in visibleNodes) {
+                if (node is ILayoutFiller filler && filler.LayoutFill.HasFlag(LayoutFill.Horizontal)) {
+                    node.Width = fillerWidth;
+                }
+            }
         }
     }
 

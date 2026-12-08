@@ -3,9 +3,9 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Core.Enums;
+using KamiToolKit.Controls.Builders;
+using KamiToolKit.Controls.Modal;
 using KamiToolKit.Core.Interfaces;
-using KamiToolKit.Core.Primitives;
 using KamiToolKit.UI.Nodes;
 using KamiToolKit.UI.Nodes.Components;
 using KamiToolKit.UI.Nodes.Layout;
@@ -17,22 +17,29 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Abstract class representing a search window.
 /// </summary>
-public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>, IListItemNode, new() {
-
-    private TaskCompletionSource<IReadOnlyList<T>?>? asyncCompletionSource;
+public abstract class AbstractSearchAddon<T, TU> : AbstractModalAddon<IReadOnlyList<T>> where TU : ListItemNode<T>, IListItemNode, new() {
 
     /// <summary>
-    /// Creates and shows a search addon of the specified derived type.
+    /// Creates and shows a search addon with the specified options list.
     /// </summary>
     /// <remarks>
     /// This call can safely be awaited from the main thread.
     /// However, after awaiting this call you will no longer be on the main thread.
     /// </remarks>
     /// <typeparam name="TV">The concrete search addon type to create.</typeparam>
+    /// <param name="optionsList">Options to display in the search addon.</param>
     /// <param name="cancellationToken">Token used to cancel the search operation.</param>
     /// <returns>The confirmed options, or <see langword="null"/> if the user cancels or closes the addon.</returns>
-    public static Task<IReadOnlyList<T>?> ShowAsync<TV>(CancellationToken cancellationToken = default) where TV : AbstractSearchAddon<T, TU>, new()
-        => new TV().ShowAsync(cancellationToken);
+    public static Task<IReadOnlyList<T>?> ShowAsync<TV>(IEnumerable<T> optionsList, CancellationToken cancellationToken = default) where TV : AbstractSearchAddon<T, TU>, new()
+        => new TV {
+            OptionsList = [ ..optionsList],
+            HasExplicitOptions = true,
+        }.ShowModalAsync(cancellationToken);
+
+    /// <summary>
+    /// Gets whether the options list was explicitly provided when showing this addon.
+    /// </summary>
+    protected bool HasExplicitOptions { get; private set; }
 
     /// <summary>
     /// List of all available options.
@@ -53,7 +60,7 @@ public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListIt
     /// <summary>
     /// When true allows multiple items to be selected.
     /// </summary>
-    public bool AllowMultiselect { get; init; }
+    public bool AllowMultiselect { get; set; }
 
     /// <summary>
     /// Gets or sets an action to be called when the selection has been confirmed.
@@ -62,19 +69,14 @@ public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListIt
     public Action<List<T>>? ConfirmedSelections { get; set; }
 
     /// <summary>
-    /// Main layout container for this addon.
-    /// </summary>
-    protected LayoutNode? LayoutContainer { get; private set; }
-
-    /// <summary>
     /// Search input box.
     /// </summary>
-    protected TextInputNode? SearchInputNode { get; private set; }
+    protected SearchInputNode? SearchInputNode;
 
     /// <summary>
     /// Virtualized list node displaying the results in a performant way.
     /// </summary>
-    protected ListNode<T, TU>? ResultsListNode { get; private set; }
+    protected ListNode<T, TU>? ResultsListNode;
 
     /// <summary>
     /// Function that is called once the user has pressed "Enter".
@@ -93,9 +95,8 @@ public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListIt
     /// </summary>
     protected virtual void OnConfirmClicked() {
         SelectedOptions = ResultsListNode?.SelectedOptions ?? [];
-        asyncCompletionSource?.TrySetResult(new List<T>(SelectedOptions));
         ConfirmedSelections?.Invoke(SelectedOptions);
-        Close();
+        Complete(new List<T>(SelectedOptions));
     }
 
     /// <summary>
@@ -103,8 +104,7 @@ public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListIt
     /// </summary>
     protected virtual void OnCancelClicked() {
         SelectedOptions = [];
-        asyncCompletionSource?.TrySetResult(null);
-        Close();
+        Complete(null);
     }
 
     /// <inheritdoc />
@@ -114,81 +114,36 @@ public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListIt
         // Reset all selected options.
         SelectedOptions = [];
 
-        LayoutContainer = new VerticalListNode {
-            Position = ContentStartPosition,
-            Size = ContentSize,
-            StretchWidth = true,
-
-            InitialNodes = [
-                SearchInputNode = new SearchInputNode {
-                    Height = 26.0f,
-                    OnInputReceived = OnSearchInputReceived,
-                    OnInputComplete = OnSearchInputComplete,
-                },
-                new ResNode { Height = 8.0f },
-                ResultsListNode = new ListNode<T, TU> {
-                    Height = ContentSize.Y - 26.0f - 26.0f - 16.0f,
-                    AllowMultipleSelection = AllowMultiselect,
-                    ItemSpacing = 2.0f,
-                    Options = OptionsList,
-                },
-                new ResNode { Height = 8.0f },
-                new HorizontalFlexNode {
-                    Width = ContentSize.X,
-                    Height = 26.0f,
-                    AlignmentFlags = FlexFlags.FitHeight | FlexFlags.FitWidth,
-                    InitialNodes = [
-                        new TextButtonNode {
-                            TextId = 1, // "OK"
-                            SheetType = NodeData.SheetType.Addon,
-                            OnClick = OnConfirmClicked,
-                        },
-                        new TextButtonNode {
-                            TextId = 2, // "Cancel"
-                            SheetType = NodeData.SheetType.Addon,
-                            OnClick = OnCancelClicked,
-                        },
-                    ],
-                },
-            ],
-        };
-
-        LayoutContainer.AttachNode(this);
+        NativeUiBuilder.Create(ContentSize, ContentStartPosition, builder => builder
+            .Search(OnSearchInputReceived, out SearchInputNode, configure: node => {
+                node.OnInputComplete = OnSearchInputComplete;
+            })
+            .Spacer(8.0f)
+            .List(OptionsList, out ResultsListNode, configure: node => {
+                node.AllowMultipleSelection = AllowMultiselect;
+                node.ItemSpacing = 2.0f;
+            })
+            .Spacer(8.0f)
+            .RatioSplit([0.5f, 0.5f],
+                left => left
+                .TextButton(string.Empty, OnConfirmClicked, configure: node => {
+                    node.TextId = 1; // "OK"
+                    node.SheetType = NodeData.SheetType.Addon;
+                }),
+                right => right
+                .TextButton(string.Empty, OnCancelClicked, configure: node => {
+                    node.TextId = 2; // "Cancel"
+                    node.SheetType = NodeData.SheetType.Addon;
+                })
+            ))
+        .AttachNode(this);
     }
 
     /// <inheritdoc />
     protected override unsafe void OnFinalize(AtkUnitBase* addon) {
-        asyncCompletionSource?.TrySetResult(null);
-        asyncCompletionSource = null;
-
-        LayoutContainer = null;
         SearchInputNode = null;
         ResultsListNode = null;
 
         base.OnFinalize(addon);
-    }
-
-    // Opens and blocks until either options are confirmed, or canceled/closed.
-    private async Task<IReadOnlyList<T>?> ShowAsync(CancellationToken cancellationToken = default) {
-        asyncCompletionSource = asyncCompletionSource is null
-                                    ? new TaskCompletionSource<IReadOnlyList<T>?>()
-                                    : throw new InvalidOperationException($"This search addon '{GetType().Name}' is already being shown.");
-
-        try {
-            cancellationToken.ThrowIfCancellationRequested();
-            await OpenAsync();
-            return await asyncCompletionSource.Task.WaitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            // Suppress Cancellation Exceptions, a consumer of this API
-            // won't need to directly respond to a GameModification being unloaded.
-            return null;
-        }
-        finally {
-            asyncCompletionSource = null;
-
-            // Intentionally pass CancellationToken.None, we don't want disposal to be canceled.
-            await Task.Run(async () => await DisposeAsync(), CancellationToken.None).ConfigureAwait(false);
-        }
     }
 }
