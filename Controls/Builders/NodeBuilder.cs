@@ -792,6 +792,34 @@ public abstract class NodeBuilder {
         => CheckboxRow(label, value, onChecked, out _, ratios, configureSplit, configureCheckbox);
 
     /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand color editor.
+    /// </summary>
+    public NodeBuilder ColorRow(ReadOnlySeString label, Vector4 value, Vector4? defaultValue, Action<Vector4> onColorConfirmed, out ColorEditNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<Vector4>? onColorPreviewed = null, Action? onColorCancelled = null, Action<IColorEditNode>? configureColorEdit = null) {
+        ColorEditNode colorEditNode = null!;
+        Row(label, builder => builder.ColorEdit4(value, defaultValue, onColorConfirmed, out colorEditNode, onColorPreviewed, onColorCancelled, configureColorEdit), ratios, configureSplit);
+        node = colorEditNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand color editor.
+    /// </summary>
+    public NodeBuilder ColorRow(ReadOnlySeString label, Vector4 value, Vector4? defaultValue, Action<Vector4> onColorConfirmed, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<Vector4>? onColorPreviewed = null, Action? onColorCancelled = null, Action<IColorEditNode>? configureColorEdit = null)
+        => ColorRow(label, value, defaultValue, onColorConfirmed, out _, ratios, configureSplit, onColorPreviewed, onColorCancelled, configureColorEdit);
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand color editor.
+    /// </summary>
+    public NodeBuilder ColorRow(ReadOnlySeString label, Vector4 value, KnownColor defaultColor, Action<Vector4> onColorConfirmed, out ColorEditNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<Vector4>? onColorPreviewed = null, Action? onColorCancelled = null, Action<IColorEditNode>? configureColorEdit = null)
+        => ColorRow(label, value, defaultColor.Vector(), onColorConfirmed, out node, ratios, configureSplit, onColorPreviewed, onColorCancelled, configureColorEdit);
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand color editor.
+    /// </summary>
+    public NodeBuilder ColorRow(ReadOnlySeString label, Vector4 value, KnownColor defaultColor, Action<Vector4> onColorConfirmed, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<Vector4>? onColorPreviewed = null, Action? onColorCancelled = null, Action<IColorEditNode>? configureColorEdit = null)
+        => ColorRow(label, value, defaultColor, onColorConfirmed, out _, ratios, configureSplit, onColorPreviewed, onColorCancelled, configureColorEdit);
+
+    /// <summary>
     /// Adds a <see cref="TabBarNode"/>.
     /// </summary>
     /// <remarks>
