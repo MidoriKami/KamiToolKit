@@ -75,9 +75,9 @@ public static unsafe class AtkUldManagerExtensions {
         }
 
         /// <summary>
-        /// Removes a group of nodes from this UldManager's object list and refreshes the draw list once.
+        /// Removes a group of nodes from this UldManager's object list and optionally refreshes the draw list once.
         /// </summary>
-        public void RemoveNodesFromObjectList(HashSet<nint> nodesToRemove) {
+        public void RemoveNodesFromObjectList(HashSet<nint> nodesToRemove, bool updateDrawNodeList = true) {
             if (!manager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)) return;
 
             var objects = manager.Objects;
@@ -95,6 +95,8 @@ public static unsafe class AtkUldManagerExtensions {
             if (newSize == oldSize) return;
 
             objects->NodeCount = newSize;
+
+            if (!updateDrawNodeList) return;
             manager.UpdateDrawNodeList();
         }
 
