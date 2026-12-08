@@ -97,6 +97,7 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
     public ReadOnlySeString String {
         get => Component->EvaluatedString.AsSpan();
         set {
+            currentValue = value;
             Component->SetText(value);
             CurrentTextNode.String = value;
             UpdatePlaceholderVisibility();
@@ -280,6 +281,10 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
         PlaceholderTextNode.Position = new Vector2(8.0f, 2.0f);
         TextLimitsNode.Size = new Vector2(Width + 18.0f, Height - 9.0f);
         CurrentTextNode.Size = new Vector2(Width - 20.0f, Height - 10.0f);
+
+        // Edge case handing where a string is set when the size is zero,
+        // resulting in the string not getting set.
+        SetValueSilent(currentValue);
     }
 
     /// <inheritdoc />
@@ -301,7 +306,8 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
                     break;
 
                 case InputCallbackType.TextChanged:
-                    OnInputReceived?.Invoke(Component->EvaluatedString.AsSpan());
+                    currentValue = Component->EvaluatedString.AsSpan();
+                    OnInputReceived?.Invoke(currentValue);
                     break;
 
                 case InputCallbackType.Escape:
@@ -401,4 +407,5 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
     }
 
     private AtkComponentInputBase.CallbackDelegate? pinnedCallbackFunction;
+    private ReadOnlySeString currentValue;
 }
