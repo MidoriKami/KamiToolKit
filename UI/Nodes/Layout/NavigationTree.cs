@@ -45,7 +45,8 @@ internal static class NavigationTree {
     /// <summary>
     /// Gets all focusable targets in a node's navigation subtree.
     /// </summary>
-    internal static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase node) {
+    internal static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase? node) {
+        if (node is null) yield break;
 
         // Note, this is in fact valid C#, yield return target adds this node to the IEnumerable,
         // where yield break is effectively a real return.
@@ -62,7 +63,9 @@ internal static class NavigationTree {
     /// <summary>
     /// Gets the focusable targets along one outer edge of a node.
     /// </summary>
-    internal static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase node, NavigationEdge edge) {
+    internal static IEnumerable<INavigationTarget> GetNavigationTargets(NodeBase? node, NavigationEdge edge) {
+        if (node is null) yield break;
+
         if (node is INavigationTarget target) {
             if (target.NavIndex is not 0) {
                 yield return target;
@@ -125,6 +128,7 @@ internal static class NavigationTree {
 
         var groups = children
             .Select(child => (
+                Node: child,
                 Start: GetNavigationTargets(child, startEdge).ToArray(),
                 End: GetNavigationTargets(child, endEdge).ToArray()))
             .Where(group => group.Start.Length is not 0 || group.End.Length is not 0)
@@ -151,6 +155,16 @@ internal static class NavigationTree {
                     target.NavUp = group.End[0].NavIndex;
                 }
             }
+        }
+
+        if (orientation is not LayoutOrientation.Vertical) return;
+
+        for (var index = 0; index < groups.Length; index++) {
+            if (groups[index].Node is not INavigationChildren navigationChildren) continue;
+
+            var previous = index > 0 ? groups[index - 1].End.FirstOrDefault() : null;
+            var next = index + 1 < groups.Length ? groups[index + 1].Start.FirstOrDefault() : null;
+            navigationChildren.SetNavigationNeighbors(previous, next);
         }
     }
 }

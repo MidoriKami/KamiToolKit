@@ -153,6 +153,16 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         }
     }
 
+    void INavigationChildren.SetNavigationNeighbors(INavigationTarget? previous, INavigationTarget? next) {
+        foreach (var target in NavigationTree.GetNavigationTargets(this, NavigationEdge.Left)) {
+            target.NavLeft = previous?.NavIndex ?? 0;
+        }
+
+        foreach (var target in NavigationTree.GetNavigationTargets(this, NavigationEdge.Right)) {
+            target.NavRight = next?.NavIndex ?? 0;
+        }
+    }
+
     IEnumerable<NodeBase> INavigationChildren.NavigationChildren => nodeList;
 
     IEnumerable<INavigationTarget> INavigationChildren.GetNavigationTargets(NavigationEdge edge) {
@@ -354,11 +364,17 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     private void SelectItem(T? item) {
         if (item is null) return;
 
-        if (!AllowMultipleSelection) {
-            SelectedOptions.Clear();
+        var selectedIndex = SelectedOptions.FindIndex(selectedItem => GenericUtil.AreEqual(selectedItem, item));
+        var wasSelected = selectedIndex >= 0;
+        if (wasSelected) {
+            SelectedOptions.RemoveAt(selectedIndex);
         }
 
-        if (!SelectedOptions.Remove(item)) {
+        if (!wasSelected || !AllowMultipleSelection && !AllowReselection) {
+            if (!AllowMultipleSelection) {
+                SelectedOptions.Clear();
+            }
+
             SelectedOptions.Add(item);
         }
 
@@ -426,8 +442,11 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
                     return;
                 }
 
-                if (atkEventData->InputData.State is not InputState.Up || !confirmInputPressedNodes.Remove(node)) return;
-                if (node.ItemData is null || !node.EnableSelection || node.IsSelected && !AllowReselection) return;
+                if (atkEventData->InputData.State is not InputState.Up) return;
+                if (!confirmInputPressedNodes.Remove(node)) return;
+                if (node.ItemData is null) return;
+                if (!node.EnableSelection) return;
+                if (node.IsSelected && !AllowReselection) return;
 
                 node.OnClick?.Invoke(node);
                 return;
@@ -436,7 +455,9 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
                 if (atkEventData->InputData.State is not InputState.Up && ScrollForNavigation(node, inputId, atkEvent)) return;
                 if (atkEventData->InputData.State is not InputState.Up) return;
                 if (!SelectOnNavigation) return;
-                if (node.ItemData is null || !node.EnableSelection || node.IsSelected && !AllowReselection) return;
+                if (node.ItemData is null) return;
+                if (!node.EnableSelection) return;
+                if (node.IsSelected && !AllowReselection) return;
 
                 node.OnClick?.Invoke(node);
                 return;

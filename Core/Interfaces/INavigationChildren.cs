@@ -19,4 +19,11 @@ public interface INavigationChildren {
     /// </summary>
     /// <param name="edge"></param>
     IEnumerable<INavigationTarget> GetNavigationTargets(NavigationEdge edge);
+
+    /// <summary>
+    /// Sets navigation targets outside this node's subtree.
+    /// </summary>
+    /// <param name="previous">The target to navigate to from the left edge.</param>
+    /// <param name="next">The target to navigate to from the right edge.</param>
+    void SetNavigationNeighbors(INavigationTarget? previous, INavigationTarget? next) { }
 }
