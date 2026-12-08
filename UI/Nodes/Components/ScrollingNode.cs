@@ -105,6 +105,10 @@ public class ScrollingNode<T> : ResNode, IScrollingNode<T> where T : NodeBase, n
 
         ContentNode = prebuiltContentNode;
         ContentNode.AttachNode(ClippingContentNode);
+        if (ContentNode is IVerticalListNode verticalListNode) {
+            verticalListNode.FitContents = true;
+            verticalListNode.UpdateLayout();
+        }
 
         ScrollBarNode = new ScrollBarNode {
             NodeFlags = NodeFlags.AnchorTop | NodeFlags.AnchorLeft | NodeFlags.AnchorBottom |
