@@ -154,6 +154,10 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         }
     }
 
+    /// <inheritdoc />
+    public void SetValueSilent(T value)
+        => SelectedOption = value;
+
     /// <inheritdoc/>
     public void Collapse(bool playSoundEffect = true) {
         if (!IsEnabled) return;

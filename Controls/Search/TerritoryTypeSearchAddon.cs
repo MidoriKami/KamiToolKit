@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using KamiToolKit.Data.ListItemNodes;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
@@ -8,7 +12,20 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> for use with TerritoryType lumina row entries.
 /// </summary>
-public class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode> {
+public class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>, ISearchAddon<TerritoryType> {
+
+    /// <summary>
+    /// Constructs a new <see cref="TerritoryTypeSearchAddon"/> instance.
+    /// </summary>
+    [SetsRequiredMembers]
+    public TerritoryTypeSearchAddon() {
+        InternalName = "TerritoryTypeSearch";
+        Title = "Territory Search";
+    }
+
+    /// <inheritdoc />
+    public static Task<IReadOnlyList<TerritoryType>?> ShowAsync(CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<TerritoryType, TerritoryTypeListItemNode>.ShowAsync<TerritoryTypeSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {

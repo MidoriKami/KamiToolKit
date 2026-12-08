@@ -17,7 +17,7 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Abstract class representing a search window.
 /// </summary>
-public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>, IListItemNode, new() {
+public abstract class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>, IListItemNode, new() {
 
     private TaskCompletionSource<IReadOnlyList<T>?>? asyncCompletionSource;
 
@@ -31,12 +31,8 @@ public class AbstractSearchAddon<T, TU> : NativeAddon where TU : ListItemNode<T>
     /// <typeparam name="TV">The concrete search addon type to create.</typeparam>
     /// <param name="cancellationToken">Token used to cancel the search operation.</param>
     /// <returns>The confirmed options, or <see langword="null"/> if the user cancels or closes the addon.</returns>
-    public static Task<IReadOnlyList<T>?> ShowAsync<TV>(CancellationToken cancellationToken = default) where TV : AbstractSearchAddon<T, TU> {
-        var searchAddon = Activator.CreateInstance<TV>()
-                       ?? throw new InvalidOperationException($"Could not create search addon '{typeof(TV).Name}'.");
-
-        return searchAddon.ShowAsync(cancellationToken);
-    }
+    public static Task<IReadOnlyList<T>?> ShowAsync<TV>(CancellationToken cancellationToken = default) where TV : AbstractSearchAddon<T, TU>, new()
+        => new TV().ShowAsync(cancellationToken);
 
     /// <summary>
     /// List of all available options.

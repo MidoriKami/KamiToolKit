@@ -1,5 +1,9 @@
 using System;
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Data.ListItemNodes;
@@ -11,7 +15,20 @@ namespace KamiToolKit.Controls.Search;
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> for use with Gearsets.
 /// By default, will populate <see cref="AbstractSearchAddon{T,TU}.OptionsList"/> with all available gearsets on open.
 /// </summary>
-public class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode> {
+public class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode>, ISearchAddon<RaptureGearsetModule.GearsetEntry> {
+
+    /// <summary>
+    /// Constructs a new <see cref="GearsetSearchAddon"/> instance.
+    /// </summary>
+    [SetsRequiredMembers]
+    public GearsetSearchAddon() {
+        InternalName = "GearsetSearch";
+        Title = "Gearset Search";
+    }
+
+    /// <inheritdoc />
+    public static Task<IReadOnlyList<RaptureGearsetModule.GearsetEntry>?> ShowAsync(CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode>.ShowAsync<GearsetSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
     protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan) {

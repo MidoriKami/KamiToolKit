@@ -1,4 +1,8 @@
+using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using KamiToolKit.Data.ListItemNodes;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
@@ -8,7 +12,20 @@ namespace KamiToolKit.Controls.Search;
 /// <summary>
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> to implement a ClassJob search.
 /// </summary>
-public class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListItemNode> {
+public class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, ClassJobListItemNode>, ISearchAddon<ClassJob> {
+
+    /// <summary>
+    /// Constructs a new <see cref="ClassJobSearchAddon"/> instance.
+    /// </summary>
+    [SetsRequiredMembers]
+    public ClassJobSearchAddon() {
+        InternalName = "ClassJobSearch";
+        Title = "Class Job Search";
+    }
+
+    /// <inheritdoc />
+    public static Task<IReadOnlyList<ClassJob>?> ShowAsync(CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<ClassJob, ClassJobListItemNode>.ShowAsync<ClassJobSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {
