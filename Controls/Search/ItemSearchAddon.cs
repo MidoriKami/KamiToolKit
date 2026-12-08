@@ -13,7 +13,7 @@ namespace KamiToolKit.Controls.Search;
 /// Specialization of <see cref="AbstractSearchAddon{T,TU}"/> that implements the results
 /// with icons and item information.
 /// </summary>
-public class ItemSearchAddon : AbstractSearchAddon<Item, ItemListItemNode>, ISearchAddon<Item> {
+public class ItemSearchAddon : AbstractSearchAddon<Item, LargeItemListItemNode>, ISearchAddon<Item> {
 
     /// <summary>
     /// Constructs a new <see cref="ItemSearchAddon"/> instance.
@@ -26,11 +26,11 @@ public class ItemSearchAddon : AbstractSearchAddon<Item, ItemListItemNode>, ISea
 
     /// <inheritdoc />
     public static Task<IReadOnlyList<Item>?> ShowAsync(CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<Item, ItemListItemNode>.ShowAsync<ItemSearchAddon>(cancellationToken);
+        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<ItemSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
     public static Task<IReadOnlyList<Item>?> ShowAsync(IEnumerable<Item> optionsList, CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<Item, ItemListItemNode>.ShowAsync<ItemSearchAddon>(optionsList, cancellationToken);
+        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<ItemSearchAddon>(optionsList, cancellationToken);
 
     /// <inheritdoc />
     protected override void OnSearchInputReceived(ReadOnlySeString searchString) {

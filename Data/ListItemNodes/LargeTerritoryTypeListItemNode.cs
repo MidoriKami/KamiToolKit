@@ -13,7 +13,7 @@ namespace KamiToolKit.Data.ListItemNodes;
 /// <summary>
 /// Implementation of <see cref="ListItemNode{T}"/> for use with <see cref="KamiToolKit.Controls.Search.TerritoryTypeSearchAddon"/>.
 /// </summary>
-public class TerritoryTypeListItemNode : ListItemNode<TerritoryType>, IListItemNode {
+public class LargeTerritoryTypeListItemNode : ListItemNode<TerritoryType>, IListItemNode {
 
     /// <inheritdoc/>
     public static float ItemHeight => 64.0f;
@@ -63,9 +63,9 @@ public class TerritoryTypeListItemNode : ListItemNode<TerritoryType>, IListItemN
     }
 
     /// <summary>
-    /// Constructs a new <see cref="TerritoryTypeListItemNode"/>
+    /// Constructs a new <see cref="LargeTerritoryTypeListItemNode"/>
     /// </summary>
-    public TerritoryTypeListItemNode() {
+    public LargeTerritoryTypeListItemNode() {
         TerritoryImageNode = new SimpleImageNode {
             FitTexture = true,
             IsVisible = false,
