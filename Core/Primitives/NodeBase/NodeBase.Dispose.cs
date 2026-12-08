@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.System.Memory;
@@ -15,14 +16,14 @@ namespace KamiToolKit.Core.Primitives;
 /// <summary>
 /// Abstract base class for all nodes used in KamiToolKit.
 /// </summary>
-public abstract unsafe partial class NodeBase : IDisposable {
+public abstract partial class NodeBase : IDisposable {
 
     internal const uint NodeIdBase = 100_000_000;
     internal static uint CurrentOffset;
 
     internal static List<NodeBase> CreatedNodes { get; } = [];
 
-    internal abstract AtkResNode* ResNode { get; }
+    internal abstract unsafe AtkResNode* ResNode { get; }
     internal bool IsAddonRootNode;
 
     /// <summary>
@@ -38,23 +39,23 @@ public abstract unsafe partial class NodeBase : IDisposable {
 
     private AtkResNode.Delegates.Destroy destroyFunction = null!;
 
-    private AtkResNode.AtkResNodeVirtualTable* originalVirtualTable;
-    private AtkResNode.AtkResNodeVirtualTable* modifiedVirtualTable;
+    private unsafe AtkResNode.AtkResNodeVirtualTable* originalVirtualTable;
+    private unsafe AtkResNode.AtkResNodeVirtualTable* modifiedVirtualTable;
 
     /// <summary>
     /// Implicit operator to convert this instance to a AtkResNode* for cleaner interop.
     /// </summary>
-    public static implicit operator AtkResNode*(NodeBase node) => node.ResNode;
+    public static unsafe implicit operator AtkResNode*(NodeBase node) => node.ResNode;
 
     /// <summary>
     /// Implicit operator to convert this instance to a AtkEventTarget* for cleaner interop.
     /// </summary>
-    public static implicit operator AtkEventTarget*(NodeBase node) => &node.ResNode->AtkEventTarget;
+    public static unsafe implicit operator AtkEventTarget*(NodeBase node) => &node.ResNode->AtkEventTarget;
 
     /// <summary>
     /// Implicit operator to convert this instance to a nint node pointer.
     /// </summary>
-    public static implicit operator nint(NodeBase node) => (nint)node.ResNode;
+    public static unsafe implicit operator nint(NodeBase node) => (nint)node.ResNode;
 
     /// <summary>
     /// Disposes this instance. Has double dispose guards.
@@ -65,7 +66,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     public void Dispose()
         => DisposeNode(isRootDisposal: true);
 
-    private void DisposeNode(bool isRootDisposal) {
+    private unsafe void DisposeNode(bool isRootDisposal) {
         try {
             if (IsDisposed) {
                 return;
@@ -75,9 +76,9 @@ public abstract unsafe partial class NodeBase : IDisposable {
                 return;
             }
 
-            if (isRootDisposal) {
-                RemoveUldManagerReferencesForTree(this);
-            }
+            // Removes nodes from object lists, but needs to remember which AtkUldManagers we touched,
+            // so we can update their draw lists *after* we have removed the nodes from the trees.
+            var uldManagersToRefresh = isRootDisposal ? RemoveUldManagerReferencesForTree(this) : null;
 
             foreach (var child in ChildNodes.ToList()) {
                 child.suppressAddonUpdate = true;
@@ -90,6 +91,10 @@ public abstract unsafe partial class NodeBase : IDisposable {
             AtkStage.Instance()->ClearNodeFocus(ResNode);
 
             DetachNode();
+
+            if (uldManagersToRefresh is not null) {
+                RefreshUldManagerDrawNodeLists(uldManagersToRefresh);
+            }
 
             Timeline?.Dispose();
             ResNode->Timeline = null;
@@ -105,7 +110,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// Each and every node in the tree needs to be removed from a parent AtkUldManager of some kind,
     /// but doing this individually for each and every node is slow, so instead we'll batch them and remove them all.
     /// </summary>
-    private static void RemoveUldManagerReferencesForTree(NodeBase root) {
+    private static unsafe List<Pointer<AtkUldManager>> RemoveUldManagerReferencesForTree(NodeBase root) {
         var nodesByManager = new Dictionary<Pointer<AtkUldManager>, HashSet<nint>>();
 
         // Collect AtkUldManager -> [ Custom Nodes ]
@@ -122,47 +127,59 @@ public abstract unsafe partial class NodeBase : IDisposable {
             node.ParentUldManager = null;
         }
 
-        // Clear [ Custom Nodes ] from each AtkUldManager.
+        // Clear [ Custom Nodes ] from each AtkUldManager without rebuilding draw lists while nodes remain linked.
         foreach (var (uldManagerPointer, nodes) in nodesByManager) {
-            try {
+            uldManagerPointer.Value->RemoveNodesFromObjectList(nodes, updateDrawNodeList: false);
+        }
 
-                // This is a batched removal, more efficient than per-node, only triggers one update per AtkUldManager.
-                uldManagerPointer.Value->RemoveNodesFromObjectList(nodes);
-            }
-            catch (Exception e) {
-                IPluginLog.Get().Exception(e);
-            }
+        return [.. nodesByManager.Keys];
+    }
+
+    private static unsafe void RefreshUldManagerDrawNodeLists(IEnumerable<Pointer<AtkUldManager>> managers) {
+        foreach (var managerPointer in managers) {
+            var manager = managerPointer.Value;
+            if (manager is null) continue;
+            if (!manager->ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)) continue;
+
+            manager->UpdateDrawNodeList();
         }
     }
 
     internal static void WarnLeakedNodes() {
-        var leakedNodeCount = CreatedNodes.Count(node => !node.IsAddonRootNode && node.ResNode is not null && node.ResNode->ParentNode is null);
+        var leakedNodeCount = CreatedNodes.Count(IsLeakedNode);
 
         if (leakedNodeCount is not 0) {
             IPluginLog.Get().Warning($"There were {leakedNodeCount} node(s) that were not disposed safely.");
         }
 
         foreach (var node in CreatedNodes.ToArray()) {
-            if (node.ResNode is null) continue;
-            if (node.ResNode->ParentNode is not null) continue;
-            if (node.IsAddonRootNode) continue;
+            if (!IsLeakedNode(node)) continue;
 
             IPluginLog.Get().Warning($"Forcing disposal of: {node.GetType()}");
         }
     }
+
+    private static unsafe bool IsLeakedNode(NodeBase node)
+        => !node.IsAddonRootNode && node.ResNode is not null;
 
     /// <summary>
     /// Warning, this is only to ensure there are no memory leaks.
     /// Ensure you have detached nodes safely from native ui before disposing.
     /// </summary>
     internal static void DisposeNodes() {
-        foreach (var node in CreatedNodes.ToArray()) {
-            if (node.ResNode is null) continue;
-            if (node.ResNode->ParentNode is not null) continue;
-            if (node.IsAddonRootNode) continue;
-
+        foreach (var node in CreatedNodes.Where(IsLeakedNode).ToArray()) {
             node.Dispose();
         }
+    }
+
+    internal static async Task DisposeNodesAsync() {
+        var leakedNodes = CreatedNodes.Where(IsLeakedNode).ToArray();
+
+        await IFramework.Get().Run(() => {
+            foreach (var node in leakedNodes) {
+                node.Dispose();
+            }
+        });
     }
 
     /// <summary>
@@ -191,7 +208,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// <summary>
     /// Replaces this node's entire virtual table to ensure that C#'s managed space gets notified of the game's unmanaged node dtor.
     /// </summary>
-    protected void BuildVirtualTable() {
+    protected unsafe void BuildVirtualTable() {
         // Back up original destructor pointer
         originalVirtualTable = ResNode->VirtualTable;
 
@@ -211,7 +228,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// <summary>
     /// Pinned managed function that is used to replace the native virtual tables dtor function pointer.
     /// </summary>
-    protected void Destroy(AtkResNode* thisPtr, bool free) {
+    protected unsafe void Destroy(AtkResNode* thisPtr, bool free) {
         Dispose(isNativeDestructor: true);
 
         originalVirtualTable->Destroy(thisPtr, free);
@@ -233,7 +250,7 @@ public abstract unsafe partial class NodeBase : IDisposable {
     /// <remarks>
     /// This is intended to be used from <see cref="NodeBase"/> after the managed disposal functions have been invoked.
     /// </remarks>
-    protected void OriginalDestroy(AtkResNode* thisPtr, bool free) {
+    protected unsafe void OriginalDestroy(AtkResNode* thisPtr, bool free) {
         originalVirtualTable->Destroy(thisPtr, free);
 
         IMemorySpace.Free(modifiedVirtualTable);

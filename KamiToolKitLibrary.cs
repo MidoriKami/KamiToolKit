@@ -158,8 +158,7 @@ public static class KamiToolKitLibrary {
         NativeAddon.WarnLeakedAddons();
 
         await NativeAddon.DisposeAddonsAsync();
-
-        await IFramework.Get().Run(NodeBase.DisposeNodes);
+        await NodeBase.DisposeNodesAsync();
 
         PluginInterface.RelinquishData(NodeDataShareKey);
     }
