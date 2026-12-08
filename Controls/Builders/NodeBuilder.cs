@@ -836,6 +836,54 @@ public abstract class NodeBuilder {
         => ComboRow(label, initialValue, onOptionSelected, out _, ratios, configureSplit, configureCombo);
 
     /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand integer input.
+    /// </summary>
+    public NodeBuilder InputIntRow(ReadOnlySeString label, int value, int min, int max, Action<int> onValueUpdate, out NumericInputNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<INumericInputNode>? configureInput = null) {
+        NumericInputNode inputNode = null!;
+        Row(label, builder => builder.InputInt(value, min, max, onValueUpdate, out inputNode, configureInput), ratios, configureSplit);
+        node = inputNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand integer input.
+    /// </summary>
+    public NodeBuilder InputIntRow(ReadOnlySeString label, int value, int min, int max, Action<int> onValueUpdate, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<INumericInputNode>? configureInput = null)
+        => InputIntRow(label, value, min, max, onValueUpdate, out _, ratios, configureSplit, configureInput);
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand integer slider.
+    /// </summary>
+    public NodeBuilder IntSliderRow(ReadOnlySeString label, int value, int min, int max, Action<int> onValueUpdate, out SliderNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ISliderNode<int>>? configureSlider = null) {
+        SliderNode sliderNode = null!;
+        Row(label, builder => builder.IntSlider(value, min, max, onValueUpdate, out sliderNode, configureSlider), ratios, configureSplit);
+        node = sliderNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand integer slider.
+    /// </summary>
+    public NodeBuilder IntSliderRow(ReadOnlySeString label, int value, int min, int max, Action<int> onValueUpdate, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ISliderNode<int>>? configureSlider = null)
+        => IntSliderRow(label, value, min, max, onValueUpdate, out _, ratios, configureSplit, configureSlider);
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand float slider.
+    /// </summary>
+    public NodeBuilder FloatSliderRow(ReadOnlySeString label, float value, float min, float max, Action<float> onValueUpdate, out FloatSliderNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ISliderNode<float>>? configureSlider = null) {
+        FloatSliderNode sliderNode = null!;
+        Row(label, builder => builder.FloatSlider(value, min, max, onValueUpdate, out sliderNode, configureSlider), ratios, configureSplit);
+        node = sliderNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand float slider.
+    /// </summary>
+    public NodeBuilder FloatSliderRow(ReadOnlySeString label, float value, float min, float max, Action<float> onValueUpdate, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ISliderNode<float>>? configureSlider = null)
+        => FloatSliderRow(label, value, min, max, onValueUpdate, out _, ratios, configureSplit, configureSlider);
+
+    /// <summary>
     /// Adds a standardized row with a left text label and a right-hand color editor.
     /// </summary>
     public NodeBuilder ColorEditRow(ReadOnlySeString label, Vector4 value, Vector4? defaultValue, Action<Vector4> onColorConfirmed, out ColorEditNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<Vector4>? onColorPreviewed = null, Action? onColorCancelled = null, Action<IColorEditNode>? configureColorEdit = null) {
