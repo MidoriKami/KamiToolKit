@@ -466,7 +466,8 @@ public abstract class NodeBuilder {
     public NodeBuilder InputInt(int value, int min, int max, Action<int> onValueUpdate, out NumericInputNode node, Action<INumericInputNode>? configure = null) {
         node = new NumericInputNode {
             Size = new Vector2(100.0f, 24.0f),
-            Range = min..max,
+            Min = min,
+            Max = max,
             Value = value,
             OnValueUpdate = onValueUpdate,
         };
@@ -674,7 +675,6 @@ public abstract class NodeBuilder {
         buildInner(innerBuilder);
 
         var verticalListNode = innerBuilder.Build();
-        verticalListNode.FitContents = true;
 
         node = new ScrollingNode<VerticalListNode>(verticalListNode) {
             AutoHideScrollBar = true,
