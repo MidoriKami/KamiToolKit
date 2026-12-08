@@ -15,6 +15,8 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// </summary>
 public unsafe class FloatSliderNode : ComponentNode<AtkComponentSlider, AtkUldComponentDataSlider>, ISliderNode<float> {
 
+    private int lastValue;
+
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
     /// </summary>
@@ -59,7 +61,10 @@ public unsafe class FloatSliderNode : ComponentNode<AtkComponentSlider, AtkUldCo
     /// <inheritdoc/>
     public float Value {
         get => Component->Value / 100.0f;
-        set => Component->SetValue((int) (value * 100.0f));
+        set {
+            Component->SetValue((int) (value * 100.0f));
+            lastValue = Component->Value;
+        }
     }
 
     /// <inheritdoc/>
@@ -149,7 +154,12 @@ public unsafe class FloatSliderNode : ComponentNode<AtkComponentSlider, AtkUldCo
     }
 
     private void ValueChangedHandler() {
-        OnValueUpdate?.Invoke(Value);
+        var value = Component->Value;
+        if (value != lastValue) {
+            lastValue = value;
+            OnValueUpdate?.Invoke(value / 100.0f);
+        }
+
         UpdateFormattedText();
     }
 

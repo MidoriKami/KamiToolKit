@@ -14,6 +14,8 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// </summary>
 public unsafe class SliderNode : ComponentNode<AtkComponentSlider, AtkUldComponentDataSlider>, ISliderNode<int> {
 
+    private int lastValue;
+
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
     /// </summary>
@@ -71,7 +73,10 @@ public unsafe class SliderNode : ComponentNode<AtkComponentSlider, AtkUldCompone
     /// <inheritdoc/>
     public int Value {
         get => Component->Value;
-        set => Component->SetValue(value);
+        set {
+            Component->SetValue(value);
+            lastValue = Component->Value;
+        }
     }
 
     /// <inheritdoc/>
@@ -159,8 +164,13 @@ public unsafe class SliderNode : ComponentNode<AtkComponentSlider, AtkUldCompone
         Component->SliderSize = (short)Width;
     }
 
-    private void ValueChangedHandler()
-        => OnValueUpdate?.Invoke(Value);
+    private void ValueChangedHandler() {
+        var value = Value;
+        if (value == lastValue) return;
+
+        lastValue = value;
+        OnValueUpdate?.Invoke(value);
+    }
 
     private void BuildTimelines() {
         AddTimeline(new TimelineBuilder()
