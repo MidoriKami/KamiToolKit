@@ -120,11 +120,15 @@ public abstract class AbstractSearchAddon<T, TU> : AbstractModalAddon<IReadOnlyL
             })
             .Spacer(8.0f)
             .List(OptionsList, out ResultsListNode, configure: node => {
+                node.EnableSelection = true;
+                node.SelectOnNavigation = false;
+                node.AllowReselection = true;
                 node.AllowMultipleSelection = AllowMultiselect;
                 node.ItemSpacing = 2.0f;
             })
             .Spacer(8.0f)
             .RatioSplit([0.5f, 0.5f],
+                ratioConfigure => ratioConfigure.ShowSeparators = false,
                 left => left
                 .TextButton(string.Empty, OnConfirmClicked, configure: node => {
                     node.TextId = 1; // "OK"

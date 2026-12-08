@@ -16,7 +16,7 @@ namespace KamiToolKit.Controls.Search;
 /// Implementation of <see cref="AbstractSearchAddon{T,TU}"/> for use with Gearsets.
 /// By default, will populate <see cref="AbstractSearchAddon{T,TU}.OptionsList"/> with all available gearsets on open.
 /// </summary>
-public sealed class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode>, ISearchAddon<RaptureGearsetModule.GearsetEntry> {
+public sealed class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, LargeGearsetListItemNode>, ISearchAddon<RaptureGearsetModule.GearsetEntry> {
 
     /// <summary>
     /// Constructs a new <see cref="GearsetSearchAddon"/> instance.
@@ -31,11 +31,11 @@ public sealed class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModul
 
     /// <inheritdoc />
     public static Task<IReadOnlyList<RaptureGearsetModule.GearsetEntry>?> ShowAsync(CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode>.ShowAsync<GearsetSearchAddon>(cancellationToken);
+        => AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, LargeGearsetListItemNode>.ShowAsync<GearsetSearchAddon>(cancellationToken);
 
     /// <inheritdoc />
     public static Task<IReadOnlyList<RaptureGearsetModule.GearsetEntry>?> ShowAsync(IEnumerable<RaptureGearsetModule.GearsetEntry> optionsList, CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, GearsetListItemNode>.ShowAsync<GearsetSearchAddon>(optionsList, cancellationToken);
+        => AbstractSearchAddon<RaptureGearsetModule.GearsetEntry, LargeGearsetListItemNode>.ShowAsync<GearsetSearchAddon>(optionsList, cancellationToken);
 
     /// <inheritdoc />
     protected override unsafe void OnSetup(AtkUnitBase* addon, Span<AtkValue> atkValueSpan) {
