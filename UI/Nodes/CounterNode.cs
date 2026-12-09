@@ -55,13 +55,16 @@ public unsafe class CounterNode : NodeBase<AtkCounterNode>, ICounterNode {
     /// <inheritdoc />
     public int Number {
         get => int.Parse(Node->NodeText.ToString());
-        set => Node->SetText(ParseNumber(value));
+        set => SetNumber(value);
     }
 
     /// <inheritdoc />
     public ReadOnlySeString String {
         get => Node->NodeText.AsSpan();
-        set => Node->SetText(ParseString(value));
+        set {
+            using var builder = new RentedSeStringBuilder();
+            Node->SetText(builder.Append(value).GetViewAsSpan());
+        }
     }
 
     /// <inheritdoc />
@@ -157,12 +160,7 @@ public unsafe class CounterNode : NodeBase<AtkCounterNode>, ICounterNode {
         }
     }
 
-    private static ReadOnlySeString ParseString(ReadOnlySeString value) {
-        using var builder = new RentedSeStringBuilder();
-        return builder.Append(value).GetViewAsSpan();
-    }
-
-    private static ReadOnlySeString ParseNumber(int value) {
+    private void SetNumber(int value) {
         using var rentedBuilder = new RentedSeStringBuilder();
 
         // <kilo(lnum1,\,)>
@@ -183,6 +181,6 @@ public unsafe class CounterNode : NodeBase<AtkCounterNode>, ICounterNode {
             }
         }
 
-        return rentedBuilder.GetViewAsSpan();
+        Node->SetText(rentedBuilder.GetViewAsSpan());
     }
 }
