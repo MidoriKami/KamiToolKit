@@ -215,7 +215,6 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
 
     private void DoUpdateLayout() {
         var oldSizes = NodeList.Select(node => node.Size).ToArray();
-        UpdateLayoutFillerNodes();
         UpdateChildrenLayout(oldSizes);
     }
 
@@ -274,12 +273,48 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
     /// <summary>
     /// Updates child layout and recursively updates children whose sizes changed.
     /// </summary>
+    /// <remarks>
+    /// This gets a bit complicated... but the idea is to let parent layouts do their
+    /// things while bubbling down to children, without becoming an exponential cascade of updates.
+    /// We try to only bubble updates down where things actually changed.
+    /// </remarks>
     private void UpdateChildrenLayout(Vector2[] oldSizes) {
         if (NodeList.Count is 0) return;
 
-        OnUpdateSizes();
-        OnUpdateLayout();
+        // set initial sizes and positions
+        UpdateChildrenWithoutImmediateLayout(() => {
+            UpdateLayoutFillerNodes();
+            OnUpdateSizes();
+            OnUpdateLayout();
+        });
 
+        // update children affected by those size changes (which should only be direct children of this node)
+        UpdateChildrenWithChangedSizes(oldSizes);
+
+        // recalculate sizes once more
+        var finalSizes = NodeList.Select(node => node.Size).ToArray();
+        UpdateChildrenWithoutImmediateLayout(OnUpdateSizes);
+
+        // update children affected by that adjustment
+        UpdateChildrenWithChangedSizes(finalSizes);
+    }
+
+    private void UpdateChildrenWithoutImmediateLayout(Action update) {
+        var childLayoutGuards = NodeList.OfType<LayoutNode>()
+            .Select(node => node.SuppressLayoutRecalculation())
+            .ToArray();
+
+        try {
+            update();
+        }
+        finally {
+            for (var index = childLayoutGuards.Length - 1; index >= 0; index--) {
+                childLayoutGuards[index].Dispose();
+            }
+        }
+    }
+
+    private void UpdateChildrenWithChangedSizes(Vector2[] oldSizes) {
         foreach (var (node, oldSize) in NodeList.Zip(oldSizes)) {
             if (node is not ILayoutUpdatable subNode) continue;
 
@@ -287,8 +322,6 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
                 subNode.UpdateLayout();
             }
         }
-
-        OnUpdateSizes();
     }
 
     /// <summary>
