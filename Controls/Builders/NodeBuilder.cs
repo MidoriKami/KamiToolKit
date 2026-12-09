@@ -86,6 +86,16 @@ public abstract class NodeBuilder {
     }
 
     /// <summary>
+    /// Adds a params of nodes.
+    /// </summary>
+    public NodeBuilder AddNode(IEnumerable<NodeBase> nodes) {
+        foreach (var node in nodes) {
+            AddNode(node);
+        }
+        return this;
+    }
+
+    /// <summary>
     /// Chains building via externally provided action.
     /// </summary>
     public NodeBuilder BuildAction(Action<NodeBuilder> buildAction) {
@@ -736,7 +746,7 @@ public abstract class NodeBuilder {
         TextNode localValueNode = null!;
 
         RatioSplit(ratios ?? [0.5f, 0.5f],
-            configureRatio => {
+            configure: configureRatio => {
                 configureRatio.ShowSeparators = false;
                 configureSplit?.Invoke(configureRatio);
             },
@@ -765,7 +775,7 @@ public abstract class NodeBuilder {
     /// </summary>
     public NodeBuilder Row(ReadOnlySeString label, Action<NodeBuilder> buildRight, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null) {
         RatioSplit(ratios ?? [0.5f, 0.5f],
-            configureRatio => {
+            configure: configureRatio => {
                 configureRatio.ShowSeparators = false;
                 configureSplit?.Invoke(configureRatio);
             },
