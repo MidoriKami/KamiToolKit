@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -26,7 +25,6 @@ public sealed class CurrencySearchAddon : ItemSearchAddon, ISearchAddon<Item> {
     /// <summary>
     /// Constructs a new <see cref="CurrencySearchAddon"/> instance.
     /// </summary>
-    [SetsRequiredMembers]
     public CurrencySearchAddon() {
         InternalName = "CurrencySearch";
         Title = "CurrencySearch";

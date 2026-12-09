@@ -21,6 +21,16 @@ public partial class NativeAddon {
     public unsafe void Open() {
         ThreadSafety.AssertMainThread();
 
+        if (InternalName.IsNullOrEmpty()) {
+            IPluginLog.Get().Error($"Attempted to open a NativeAddon {GetType().Name}, that has no InternalName set.");
+            return;
+        }
+
+        if (Title.IsEmpty) {
+            IPluginLog.Get().Error($"Attempted to open a NativeAddon {GetType().Name}, that has no Title set.");
+            return;
+        }
+
         IPluginLog.Get().Verbose($"[{InternalName}] Open Called");
 
         if (InternalAddon is null) {

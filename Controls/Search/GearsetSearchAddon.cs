@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
@@ -21,7 +20,6 @@ public sealed class GearsetSearchAddon : AbstractSearchAddon<RaptureGearsetModul
     /// <summary>
     /// Constructs a new <see cref="GearsetSearchAddon"/> instance.
     /// </summary>
-    [SetsRequiredMembers]
     public GearsetSearchAddon() {
         InternalName = "GearsetSearch";
         Title = "Gearset Search";
