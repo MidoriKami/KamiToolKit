@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
+using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -22,6 +23,8 @@ public sealed class WindowSearchAddon : AbstractSearchAddon<Pointer<AtkUnitBase>
     public WindowSearchAddon() {
         InternalName = "WindowSearch";
         Title = "Window Search";
+        Size = new Vector2(350.0f, 600.0f);
+        AllowMultiselect = true;
     }
 
     /// <inheritdoc />
