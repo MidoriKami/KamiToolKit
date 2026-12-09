@@ -360,8 +360,14 @@ public unsafe class TextInputNode : ComponentNode<AtkComponentTextInput, AtkUldC
     }
 
     private void UpdatePlaceholderVisibility() {
-        PlaceholderTextNode.String = PlaceholderString.IsEmpty ? string.Empty : PlaceholderString;
-        PlaceholderTextNode.IsVisible = String.IsEmpty && !PlaceholderString.IsEmpty;
+        if (!PlaceholderString.IsEmpty) {
+            PlaceholderTextNode.String = PlaceholderString;
+        }
+        else if (PlaceholderStringTextId is 0) {
+            PlaceholderTextNode.String = string.Empty;
+        }
+
+        PlaceholderTextNode.IsVisible = currentValue.IsEmpty && (!PlaceholderString.IsEmpty || PlaceholderStringTextId is not 0);
     }
 
     private void LoadTimelines() {
