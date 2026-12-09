@@ -112,9 +112,14 @@ public abstract partial class NodeBase : IDisposable {
     /// </summary>
     private static unsafe List<Pointer<AtkUldManager>> RemoveUldManagerReferencesForTree(NodeBase root) {
         var nodesByManager = new Dictionary<Pointer<AtkUldManager>, HashSet<nint>>();
+        var componentManagersToDispose = new HashSet<nint>();
 
         // Collect AtkUldManager -> [ Custom Nodes ]
         foreach (var node in GetAllChildren(root).Prepend(root)) {
+            if (node is ComponentNode componentNode && componentNode.ComponentBase is not null) {
+                componentManagersToDispose.Add((nint)(&componentNode.ComponentBase->UldManager));
+            }
+
             if (node.ParentUldManager is null) continue;
 
             var uldManagerPointer = node.ParentUldManager;
@@ -132,7 +137,8 @@ public abstract partial class NodeBase : IDisposable {
             uldManagerPointer.Value->RemoveNodesFromObjectList(nodes, updateDrawNodeList: false);
         }
 
-        return [.. nodesByManager.Keys];
+        // Disposed components finalize their managers, including the draw-node list, without a refresh.
+        return [.. nodesByManager.Keys.Where(manager => !componentManagersToDispose.Contains((nint)manager.Value))];
     }
 
     private static unsafe void RefreshUldManagerDrawNodeLists(IEnumerable<Pointer<AtkUldManager>> managers) {
