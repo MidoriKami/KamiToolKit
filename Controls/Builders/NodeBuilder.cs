@@ -491,6 +491,7 @@ public abstract class NodeBuilder {
             Size = new Vector2(100.0f, 24.0f),
             Min = min,
             Max = max,
+            Step = Math.Max(1, (int)Math.Round(Math.Abs((double)max - min) * 0.05, MidpointRounding.AwayFromZero)),
             Value = value,
             OnValueUpdate = onValueUpdate,
         };
@@ -514,6 +515,7 @@ public abstract class NodeBuilder {
             Size = new Vector2(100.0f, 24.0f),
             Min = min,
             Max = max,
+            Step = (float)Math.Max(0.01, Math.Round(Math.Abs((double)max - min) * 0.05, 2, MidpointRounding.AwayFromZero)),
             Value = value,
             OnValueUpdate = onValueUpdate,
         };
