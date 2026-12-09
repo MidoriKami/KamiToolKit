@@ -128,7 +128,7 @@ public abstract class AbstractSearchAddon<T, TU> : AbstractModalAddon<IReadOnlyL
             })
             .Spacer(8.0f)
             .RatioSplit([0.5f, 0.5f],
-                ratioConfigure => ratioConfigure.ShowSeparators = false,
+                configure: ratioConfigure => ratioConfigure.ShowSeparators = false,
                 left => left
                 .TextButton(string.Empty, OnConfirmClicked, configure: node => {
                     node.TextId = 1; // "OK"
