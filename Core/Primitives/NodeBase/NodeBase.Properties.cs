@@ -482,8 +482,12 @@ public abstract unsafe partial class NodeBase : INode {
     /// </summary>
     protected virtual void OnSizeChanged() { }
 
-    private ScopeGuard SuppressSizeChanged() {
+    private SizeChangedGuard SuppressSizeChanged() {
         isInsideSizeChanged = true;
-        return new ScopeGuard(() => isInsideSizeChanged = false);
+        return new SizeChangedGuard(this);
+    }
+
+    private readonly struct SizeChangedGuard(NodeBase node) : IDisposable {
+        public void Dispose() => node.isInsideSizeChanged = false;
     }
 }

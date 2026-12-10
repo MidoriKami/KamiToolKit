@@ -1,7 +1,6 @@
 using System;
 using System.Numerics;
 using Dalamud.Interface;
-using KamiToolKit.Core;
 using KamiToolKit.Core.Interfaces.Nodes;
 
 namespace KamiToolKit.UI.Nodes;
@@ -36,83 +35,31 @@ public class ColorPickerNode : ResNode, IColorPickerNode {
     public Action<Vector4>? OnRgbaColorPreviewed { get; set; }
 
     /// <inheritdoc />
-    public void SetAlpha(float alpha) {
-        CurrentColor = CurrentColor with { A = alpha };
-
-        ColorPreviewWithInput.ColorHsva = CurrentColor;
-        AlphaBarNode.ColorHsva = CurrentColor;
-
-        RaisePreviewMaybe();
-    }
+    public void SetAlpha(float alpha)
+        => UpdateColor(CurrentColor with { A = alpha });
 
     /// <inheritdoc />
-    public void SetHue(float hue) {
-        CurrentColor = CurrentColor with { H = hue };
-
-        ColorRingNode.RotationDegrees = hue * 360.0f;
-        ColorRingNode.SelectorColor = CurrentColor;
-        ColorRingNode.SquareColor = CurrentColor with { S = 1.0f, V = 1.0f };
-
-        ColorPreviewWithInput.ColorHsva = CurrentColor;
-        AlphaBarNode.ColorHsva = CurrentColor;
-
-        RaisePreviewMaybe();
-    }
+    public void SetHue(float hue)
+        => UpdateColor(CurrentColor with { H = hue });
 
     /// <inheritdoc />
-    public void SetSaturation(float saturation) {
-        CurrentColor = CurrentColor with { S = saturation };
-
-        ColorPreviewWithInput.ColorHsva = CurrentColor;
-        ColorRingNode.SelectorColor = CurrentColor;
-
-        ColorRingNode.SquareColor = CurrentColor;
-        ColorRingNode.SquareSaturationValue = CurrentColor;
-
-        AlphaBarNode.ColorHsva = CurrentColor;
-
-        RaisePreviewMaybe();
-    }
+    public void SetSaturation(float saturation)
+        => UpdateColor(CurrentColor with { S = saturation });
 
     /// <inheritdoc />
-    public void SetValue(float value) {
-        CurrentColor = CurrentColor with { V = value };
-
-        ColorPreviewWithInput.ColorHsva = CurrentColor;
-        ColorRingNode.SelectorColor = CurrentColor;
-
-        ColorRingNode.SquareColor = CurrentColor;
-        ColorRingNode.SquareSaturationValue = CurrentColor;
-
-        AlphaBarNode.ColorHsva = CurrentColor;
-
-        RaisePreviewMaybe();
-    }
+    public void SetValue(float value)
+        => UpdateColor(CurrentColor with { V = value });
 
     /// <inheritdoc />
-    public void SetColor(Vector4 color) {
-        var converted = ColorHelpers.RgbaToHsv(color);
-
-        using (BeginBatchUpdate()) {
-            SetHue(converted.H);
-            SetSaturation(converted.S);
-            SetValue(converted.V);
-            SetAlpha(converted.A);
-        }
-    }
+    public void SetColor(Vector4 color)
+        => UpdateColor(ColorHelpers.RgbaToHsv(color));
 
     /// <summary>
     /// Set the current color as HSVA.
     /// </summary>
     /// <param name="color"></param>
-    public void SetColor(ColorHelpers.HsvaColor color) {
-        using (BeginBatchUpdate()) {
-            SetHue(color.H);
-            SetSaturation(color.S);
-            SetValue(color.V);
-            SetAlpha(color.A);
-        }
-    }
+    public void SetColor(ColorHelpers.HsvaColor color)
+        => UpdateColor(color);
 
     /// <summary>
     /// Constructs a <see cref="ColorPickerNode"/> instance.
@@ -131,25 +78,13 @@ public class ColorPickerNode : ResNode, IColorPickerNode {
         AlphaBarNode.AttachNode(this);
 
         ColorPreviewWithInput = new ColorPreviewWithInput {
-            OnHsvaColorChanged = newColor => {
-                using (BeginBatchUpdate()) {
-                    SetHue(newColor.H);
-                    SetSaturation(newColor.S);
-                    SetValue(newColor.V);
-                    SetAlpha(newColor.A);
-                }
-            },
+            OnHsvaColorChanged = UpdateColor,
         };
         ColorPreviewWithInput.AttachNode(this);
 
         CurrentColor = ColorHelpers.RgbaToHsv(new Vector4(1.0f, 0.0f, 0.0f, 1.0f));
 
-        using (BeginBatchUpdate()) {
-            SetHue(CurrentColor.H);
-            SetSaturation(CurrentColor.S);
-            SetValue(CurrentColor.V);
-            SetAlpha(CurrentColor.A);
-        }
+        UpdateColor(CurrentColor);
     }
 
     /// <inheritdoc />
@@ -167,28 +102,15 @@ public class ColorPickerNode : ResNode, IColorPickerNode {
         ColorPreviewWithInput.Position = new Vector2(Width / 2.0f - 75.0f, ColorRingNode.Y + ColorRingNode.Height - 1.0f);
     }
 
-    private ScopeGuard BeginBatchUpdate() {
-        batchDepth++;
-        return new ScopeGuard(EndBatchUpdate);
-    }
+    private void UpdateColor(ColorHelpers.HsvaColor color) {
+        CurrentColor = color;
 
-    private void EndBatchUpdate() {
-        batchDepth--;
-        if (batchDepth <= 0) {
-            batchDepth = 0;
-
-            if (previewDirty) {
-                previewDirty = false;
-                RaisePreview();
-            }
-        }
-    }
-
-    private void RaisePreviewMaybe() {
-        if (batchDepth > 0) {
-            previewDirty = true;
-            return;
-        }
+        ColorRingNode.RotationDegrees = color.H * 360.0f;
+        ColorRingNode.SelectorColor = color;
+        ColorRingNode.SquareColor = color;
+        ColorRingNode.SquareSaturationValue = color;
+        ColorPreviewWithInput.ColorHsva = color;
+        AlphaBarNode.ColorHsva = color;
 
         RaisePreview();
     }
@@ -198,7 +120,4 @@ public class ColorPickerNode : ResNode, IColorPickerNode {
         OnColorPreviewed?.Invoke(hsva);
         OnRgbaColorPreviewed?.Invoke(ColorHelpers.HsvToRgb(hsva));
     }
-
-    private int batchDepth;
-    private bool previewDirty;
 }
