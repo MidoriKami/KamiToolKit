@@ -76,9 +76,9 @@ public class NativeListController<T, TU> : IDisposable, IAsyncDisposable where T
     public required GetPopulatorNodeHandler GetPopulatorNode { get; init; }
 
     /// <summary>
-    /// List of modified node indexes.
+    /// Set of modified node indexes.
     /// </summary>
-    public List<uint> ModifiedIndexes { get; } = [];
+    public HashSet<uint> ModifiedIndexes { get; } = [];
 
     /// <summary>
     /// Adds an attached node to the list item's collision list. Added nodes are owned by the controller.

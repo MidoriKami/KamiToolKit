@@ -39,12 +39,15 @@ public class AddonFactoryController : IDisposable, IAsyncDisposable {
     public unsafe void Enable() {
         ThreadSafety.AssertMainThread();
 
+        if (isEnabled) return;
+
         var factoryInfo = RaptureAtkModule.Instance()->GetAddonFactoryInfo(AddonName);
         if (factoryInfo is null) return;
 
         originalFactoryCreateAddress = (nint?)factoryInfo->Create;
         pinnedFactoryCreateMethod = CreateCustomAddon;
         factoryInfo->Create = (delegate* unmanaged<RaptureAtkModule*, CStringPointer, uint, AtkValue*, AtkUnitBase*>) Marshal.GetFunctionPointerForDelegate(pinnedFactoryCreateMethod);
+        isEnabled = true;
     }
 
     /// <summary>
@@ -68,8 +71,7 @@ public class AddonFactoryController : IDisposable, IAsyncDisposable {
     public unsafe void Disable() {
         ThreadSafety.AssertMainThread();
 
-        nativeAddon?.Dispose();
-        nativeAddon = null;
+        if (!isEnabled) return;
 
         var factoryInfo = RaptureAtkModule.Instance()->GetAddonFactoryInfo(AddonName);
         if (factoryInfo is null) return;
@@ -84,6 +86,11 @@ public class AddonFactoryController : IDisposable, IAsyncDisposable {
 
         pinnedFactoryCreateMethod = null;
         originalFactoryCreateAddress = null;
+        isEnabled = false;
+
+        var addon = nativeAddon;
+        nativeAddon = null;
+        addon?.Dispose();
     }
 
     /// <summary>
@@ -103,9 +110,8 @@ public class AddonFactoryController : IDisposable, IAsyncDisposable {
         => Disable();
 
     /// <inheritdoc />
-    public async ValueTask DisposeAsync() {
-        await DisableAsync();
-    }
+    public async ValueTask DisposeAsync()
+        => await DisableAsync();
 
     private unsafe AtkUnitBase* CreateCustomAddon(RaptureAtkModule* raptureAtkModule, CStringPointer addonName, uint valueCount, AtkValue* values) {
         try {
@@ -128,4 +134,5 @@ public class AddonFactoryController : IDisposable, IAsyncDisposable {
     private nint? originalFactoryCreateAddress;
     private RaptureAtkModule.AddonFactoryInfo.CreateDelegate? pinnedFactoryCreateMethod;
     private NativeAddon? nativeAddon;
+    private bool isEnabled;
 }

@@ -2,13 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Dalamud.Game.Addon.Lifecycle;
-using Dalamud.Game.Addon.Lifecycle.AddonArgTypes;
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Internal.Classes;
 using KamiToolKit.UI.Overlays.UiOverlay;
 
@@ -18,7 +15,7 @@ namespace KamiToolKit.Services.Controllers;
 /// Addon controller for dynamically managing addons, typical use case is intended to
 /// be for a single tasks, that can apply to one or many addons at once.
 /// </summary>
-public class DynamicAddonController : IAddonEventController<AtkUnitBase>, IDisposable, IAsyncDisposable {
+public class DynamicAddonController : AddonEventController<AtkUnitBase>, IDisposable, IAsyncDisposable {
 
     private readonly HashSet<string> trackedAddons = [];
     private bool isEnabled;
@@ -40,28 +37,9 @@ public class DynamicAddonController : IAddonEventController<AtkUnitBase>, IDispo
     }
 
     /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnSetup { get; init; }
+    public override void Enable() {
+        if (isEnabled) return;
 
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnFinalize { get; init; }
-
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnPreRefresh { get; init; }
-
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnRefresh { get; init; }
-
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnUpdate { get; init; }
-
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnDraw { get; init; }
-
-    /// <inheritdoc/>>
-    public IAddonEventController<AtkUnitBase>.AddonControllerEvent? OnPreUpdate { get; init; }
-
-    /// <inheritdoc/>>
-    public void Enable() {
         foreach (var name in trackedAddons) {
             AddListeners(name);
         }
@@ -70,14 +48,18 @@ public class DynamicAddonController : IAddonEventController<AtkUnitBase>, IDispo
     }
 
     /// <inheritdoc/>>
-    public async Task EnableAsync() {
+    public override async Task EnableAsync() {
+        if (isEnabled) return;
+
         await Task.WhenAll(trackedAddons.Select(AddListenersAsync));
 
         isEnabled = true;
     }
 
     /// <inheritdoc/>>
-    public void Disable() {
+    public override void Disable() {
+        if (!isEnabled) return;
+
         isEnabled = false;
 
         foreach (var name in trackedAddons) {
@@ -86,156 +68,100 @@ public class DynamicAddonController : IAddonEventController<AtkUnitBase>, IDispo
     }
 
     /// <inheritdoc/>>
-    public async Task DisableAsync() {
+    public override async Task DisableAsync() {
+        if (!isEnabled) return;
         isEnabled = false;
 
-        await Task.WhenAll(trackedAddons.Select(RemoveListenersAsync));
+        await Task.WhenAll(trackedAddons.ToArray().Select(RemoveListenersAsync));
     }
 
     /// <summary>
     /// Adds an addon to the tracked addons list.
     /// </summary>
-    public void AddAddon(string name) {
-        if (name is "NamePlate") {
+    public void AddAddon(string addonName) {
+        if (addonName is "NamePlate") {
             IPluginLog.Get().Error("Attaching to NamePlate is not supported. Use OverlayController instead.");
             return;
         }
 
-        trackedAddons.Add(name);
+        if (!trackedAddons.Add(addonName)) return;
 
         if (isEnabled) {
-            AddListeners(name);
+            AddListeners(addonName);
         }
     }
 
     /// <summary>
     /// Removes an addon from the tracked addons list.
+    /// If the Controller is active, this will invoke that addons OnFinalize.
     /// </summary>
-    /// <param name="name"></param>
-    public void RemoveAddon(string name) {
-        trackedAddons.Remove(name);
+    public void RemoveAddon(string addonName) {
+        if (!trackedAddons.Remove(addonName)) return;
 
         if (isEnabled) {
-            RemoveListeners(name);
+            RemoveListeners(addonName);
         }
     }
 
     /// <inheritdoc />
-    public void Dispose() {
-        IAddonLifecycle.Get().UnregisterListener(OnAddonEvent);
-        Disable();
-    }
+    public void Dispose()
+        => Disable();
 
     /// <inheritdoc/>>
-    public async ValueTask DisposeAsync() {
-        IAddonLifecycle.Get().UnregisterListener(OnAddonEvent);
+    public async ValueTask DisposeAsync()
+        => await DisableAsync();
 
-        await DisableAsync();
-    }
-
-    private unsafe void OnAddonEvent(AddonEvent type, AddonArgs args) {
-        var addon = (AtkUnitBase*)args.Addon.Address;
-
-        switch (type) {
-            case AddonEvent.PostSetup:
-                OnSetup?.Invoke(addon);
-                return;
-
-            case AddonEvent.PreFinalize:
-                OnFinalize?.Invoke(addon);
-                return;
-
-            case AddonEvent.PreRefresh or AddonEvent.PreRequestedUpdate:
-                OnPreRefresh?.Invoke(addon);
-                return;
-
-            case AddonEvent.PostRefresh or AddonEvent.PostRequestedUpdate:
-                OnRefresh?.Invoke(addon);
-                return;
-
-            case AddonEvent.PreUpdate:
-                OnPreUpdate?.Invoke(addon);
-                return;
-
-            case AddonEvent.PostUpdate:
-                OnUpdate?.Invoke(addon);
-                return;
-
-            case AddonEvent.PreDraw:
-                OnDraw?.Invoke(addon);
-                return;
-        }
-    }
-
-    private unsafe void AddListeners(string name) {
+    private unsafe void AddListeners(string addonName) {
         ThreadSafety.AssertMainThread();
 
-        RegisterListeners(name);
+        RegisterListeners(addonName);
 
-        var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(name);
+        var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(addonName);
         if (addon is not null) {
-            OnSetup?.Invoke(addon);
+            OnPostSetup?.Invoke(addon);
         }
     }
 
-    private async Task AddListenersAsync(string name) {
-        RegisterListeners(name);
+    private async Task AddListenersAsync(string addonName) {
+        RegisterListeners(addonName);
 
         await IFramework.Get().Run(() => {
             unsafe {
-                var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(name);
+                var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(addonName);
                 if (addon is not null) {
-                    OnSetup?.Invoke(addon);
+                    OnPostSetup?.Invoke(addon);
                 }
             }
         });
     }
 
-    private unsafe void RemoveListeners(string name) {
+    /// <summary>
+    /// Removes invokes a single addons OnFinalize, then unregisters all listeners for that addon.
+    /// </summary>
+    private unsafe void RemoveListeners(string addonName) {
         ThreadSafety.AssertMainThread();
 
-        UnregisterListeners(name);
-
-        var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(name);
+        var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(addonName);
         if (addon is not null) {
             OnFinalize?.Invoke(addon);
         }
+
+        UnregisterListeners(addonName);
     }
 
-    private async Task RemoveListenersAsync(string name) {
-        UnregisterListeners(name);
-
+    /// <summary>
+    /// Removes invokes a single addons OnFinalize, then unregisters all listeners for that addon.
+    /// </summary>
+    private async Task RemoveListenersAsync(string addonName) {
         await IFramework.Get().Run(() => {
             unsafe {
-                var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(name);
+                var addon = RaptureAtkUnitManager.Instance()->GetAddonByName(addonName);
                 if (addon is not null) {
                     OnFinalize?.Invoke(addon);
                 }
             }
+
+            UnregisterListeners(addonName);
         });
-    }
-
-    private void RegisterListeners(string name) {
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PostSetup, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreFinalize, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreRefresh, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreRequestedUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PostRefresh, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PostRequestedUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PostUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreDraw, name, OnAddonEvent);
-    }
-
-    private void UnregisterListeners(string name) {
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PostSetup, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreFinalize, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreRefresh, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreRequestedUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PostRefresh, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PostRequestedUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PostUpdate, name, OnAddonEvent);
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreDraw, name, OnAddonEvent);
     }
 }

@@ -99,7 +99,7 @@ public unsafe class MapOverlayController : IDisposable {
     public MapOverlayController() {
         mapController = new AddonController<AddonAreaMap> {
             AddonName = "AreaMap",
-            OnSetup = OnAttach,
+            OnPostSetup = OnAttach,
             OnPreUpdate = OnUpdate,
             OnFinalize = OnDetach,
         };
