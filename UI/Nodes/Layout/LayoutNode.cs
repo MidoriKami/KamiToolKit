@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Component.GUI;
-using KamiToolKit.Core;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
 using KamiToolKit.Core.Layout;
@@ -120,14 +119,6 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
             lastLayoutSize = Size;
             UpdateLayout();
         }
-    }
-
-    /// <summary>
-    /// Temporarily suppresses layout recalculation while performing batch operations.
-    /// </summary>
-    protected ScopeGuard SuppressLayoutRecalculation() {
-        suppressRecalculateLayout = true;
-        return new ScopeGuard(() => suppressRecalculateLayout = false);
     }
 
     /// <summary>
@@ -413,5 +404,14 @@ public abstract class LayoutNode : ResNode, ILayoutListNode, INavigationChildren
         else if (node is INavigationUpdatable updatable) {
             updatable.UpdateNavigation();
         }
+    }
+
+    private SuppressLayoutRecalcGuard SuppressLayoutRecalculation() {
+        suppressRecalculateLayout = true;
+        return new SuppressLayoutRecalcGuard(this);
+    }
+
+    private readonly struct SuppressLayoutRecalcGuard(LayoutNode node) : IDisposable {
+        public void Dispose() => node.suppressRecalculateLayout = false;
     }
 }

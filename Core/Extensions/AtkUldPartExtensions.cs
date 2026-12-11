@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Linq;
 using System.Numerics;
 using System.Runtime.CompilerServices;
@@ -48,6 +48,8 @@ public static unsafe class AtkUldPartExtensions {
         public void LoadTexture(string path, bool resolveTheme = true) {
             try {
                 if (part.UldAsset is null) return;
+
+                path = path.ToLowerInvariant();
 
                 part.TryUnloadTexture();
 
@@ -191,14 +193,8 @@ public static unsafe class AtkUldPartExtensions {
         _ => "uld",
     };
 
-    private static readonly Dictionary<string, bool> FileExistsCache = [];
+    private static readonly ConcurrentDictionary<string, bool> FileExistsCache = [];
 
-    private static bool FileExists(string path) {
-        if (FileExistsCache.TryGetValue(path, out var result)) return result;
-
-        var fileExists = IDataManager.Get().FileExists(path);
-        FileExistsCache.TryAdd(path, fileExists);
-
-        return fileExists;
-    }
+    private static bool FileExists(string path) =>
+        FileExistsCache.GetOrAdd(path, static newPath => IDataManager.Get().FileExists(newPath));
 }

@@ -36,6 +36,12 @@ public static unsafe class AtkUnitBaseExtensions {
             => new(addon.X, addon.Y);
 
         /// <summary>
+        /// Refreshes the addons size to trigger layout reflow.
+        /// </summary>
+        public void RefreshSize()
+            => addon.Resize(addon.Size);
+
+        /// <summary>
         /// Resizes the target addon to the new size, making sure to adjust various WindowNode properties
         /// to make the window appear and behave normally.
         /// </summary>
