@@ -848,6 +848,22 @@ public abstract class NodeBuilder {
         => ComboRow(label, initialValue, onOptionSelected, out _, ratios, configureSplit, configureCombo);
 
     /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand text input.
+    /// </summary>
+    public NodeBuilder InputTextRow(ReadOnlySeString label, Action<ReadOnlySeString> onInputReceived, out TextInputNode node, ReadOnlySeString? initialValue = null, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ITextInputNode>? configureInput = null) {
+        TextInputNode inputNode = null!;
+        Row(label, builder => builder.InputText(onInputReceived, out inputNode, initialValue, configureInput), ratios, configureSplit);
+        node = inputNode;
+        return this;
+    }
+
+    /// <summary>
+    /// Adds a standardized row with a left text label and a right-hand text input.
+    /// </summary>
+    public NodeBuilder InputTextRow(ReadOnlySeString label, Action<ReadOnlySeString> onInputReceived, ReadOnlySeString? initialValue = null, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<ITextInputNode>? configureInput = null)
+        => InputTextRow(label, onInputReceived, out _, initialValue, ratios, configureSplit, configureInput);
+
+    /// <summary>
     /// Adds a standardized row with a left text label and a right-hand integer input.
     /// </summary>
     public NodeBuilder InputIntRow(ReadOnlySeString label, int value, int min, int max, Action<int> onValueUpdate, out NumericInputNode node, float[]? ratios = null, Action<IRatioSplitNode>? configureSplit = null, Action<INumericInputNode>? configureInput = null) {
