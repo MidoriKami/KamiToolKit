@@ -24,6 +24,7 @@ public class OverlayController : IDisposable, IAsyncDisposable {
     private readonly Dictionary<OverlayLayer, OverlayAddonState> addonState = [];
 
     private ControllerState controllerState = ControllerState.WaitForNameplate;
+    private bool isEnabled;
 
     /// <summary>
     /// Adds a node to the overlay.
@@ -86,32 +87,48 @@ public class OverlayController : IDisposable, IAsyncDisposable {
         }
     }
 
-    /// <remarks>
-    /// Must be constructed from the main game thread
-    /// </remarks>
+    /// <summary>
+    /// Creates a new overlay controller.
+    /// </summary>
     public OverlayController() {
-        ThreadSafety.AssertMainThread();
-
         ClearState();
+    }
 
-        IAddonLifecycle.Get().RegisterListener(AddonEvent.PreFinalize, "NamePlate", OnNamePlatePreFinalize);
+    /// <summary>
+    /// Enables this overlay controller.
+    /// </summary>
+    public async Task EnableAsync() {
+        await IFramework.Get().Run(() => {
+            ThreadSafety.AssertMainThread();
 
-        foreach (var overlayLayer in Enum.GetValues<OverlayLayer>()) {
-            var addonName = overlayLayer.Description;
+            if (isEnabled) return;
 
-            IAddonLifecycle.Get().RegisterListener(AddonEvent.PreUpdate, addonName, OnOverlayAddonUpdate);
-            IAddonLifecycle.Get().RegisterListener(AddonEvent.PreFinalize, addonName, OnOverlayAddonFinalize);
-        }
+            ClearState();
 
-        BeginStateCheck();
+            IAddonLifecycle.Get().RegisterListener(AddonEvent.PreFinalize, "NamePlate", OnNamePlatePreFinalize);
+
+            foreach (var overlayLayer in Enum.GetValues<OverlayLayer>()) {
+                var addonName = overlayLayer.Description;
+
+                IAddonLifecycle.Get().RegisterListener(AddonEvent.PreUpdate, addonName, OnOverlayAddonUpdate);
+                IAddonLifecycle.Get().RegisterListener(AddonEvent.PreFinalize, addonName, OnOverlayAddonFinalize);
+            }
+
+            BeginStateCheck();
+            isEnabled = true;
+        });
     }
 
     /// <inheritdoc />
     public void Dispose() {
         ThreadSafety.AssertMainThread();
 
-        IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreFinalize, "NamePlate");
-        IAddonLifecycle.Get().UnregisterListener(OnOverlayAddonFinalize, OnOverlayAddonUpdate);
+        if (isEnabled) {
+            IFramework.Get().Update -= CheckOverlayState;
+            IAddonLifecycle.Get().UnregisterListener(AddonEvent.PreFinalize, "NamePlate", OnNamePlatePreFinalize);
+            IAddonLifecycle.Get().UnregisterListener(OnOverlayAddonFinalize, OnOverlayAddonUpdate);
+            isEnabled = false;
+        }
 
         foreach (var (overlayLayer, nodes) in overlayNodes) {
             IPluginLog.Get().Debug($"Disposing overlay nodes for layer {overlayLayer}");
