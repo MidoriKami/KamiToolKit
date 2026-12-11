@@ -11,7 +11,7 @@ internal class ResizeNineGridNode : SimpleComponentNode {
 
     public ResizeNineGridNode() {
         BorderNode = new SimpleNineGridNode {
-            TexturePath = "ui/uld/WindowA_line.tex",
+            TexturePath = "ui/uld/WindowA_Line.tex",
             TextureCoordinates = new Vector2(2.0f, 1.0f),
             TextureSize = new Vector2(28.0f, 3.0f),
             LeftOffset = 12,
