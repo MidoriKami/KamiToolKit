@@ -11,7 +11,7 @@ namespace KamiToolKit.Services.Controllers;
 /// <summary>
 /// Shared lifecycle event handling for addon controllers.
 /// </summary>
-public abstract unsafe class AddonEventController<T> : IAddonEventController<T> where T : unmanaged {
+public abstract class AddonEventController<T> : IAddonEventController<T> where T : unmanaged {
 
     /// <inheritdoc/>
     public abstract void Enable();
@@ -24,6 +24,26 @@ public abstract unsafe class AddonEventController<T> : IAddonEventController<T> 
 
     /// <inheritdoc/>
     public abstract Task DisableAsync();
+
+    /// <inheritdoc/>
+    public void Toggle(bool shouldEnable) {
+        if (shouldEnable) {
+            Enable();
+        }
+        else {
+            Disable();
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task ToggleAsync(bool shouldEnable) {
+        if (shouldEnable) {
+            await EnableAsync();
+        }
+        else {
+            await DisableAsync();
+        }
+    }
 
     /// <inheritdoc/>
     public IAddonEventController<T>.AddonControllerEvent? OnPostSetup { get; init; }
@@ -142,7 +162,7 @@ public abstract unsafe class AddonEventController<T> : IAddonEventController<T> 
         }
     }
 
-    private void OnAddonEvent(AddonEvent type, AddonArgs args) {
+    private unsafe void OnAddonEvent(AddonEvent type, AddonArgs args) {
         var addon = (T*)args.Addon.Address;
 
         if (type is not (AddonEvent.PreSetup or AddonEvent.PostSetup) && !args.Addon.IsReady) return;

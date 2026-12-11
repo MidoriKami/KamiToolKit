@@ -34,6 +34,16 @@ public unsafe interface IAddonEventController<T> where T : unmanaged {
     Task DisableAsync();
 
     /// <summary>
+    /// Sets the controllers state to the specified state.
+    /// </summary>
+    void Toggle(bool shouldEnable);
+
+    /// <summary>
+    /// Sets the controllers state to the specified state asynchronously.
+    /// </summary>
+    Task ToggleAsync(bool shouldEnable);
+
+    /// <summary>
     /// Standard delegate method used for all AddonController Events.
     /// </summary>
     delegate void AddonControllerEvent(T* addon);
