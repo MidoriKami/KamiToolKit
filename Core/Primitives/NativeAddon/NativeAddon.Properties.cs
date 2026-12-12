@@ -12,7 +12,7 @@ public unsafe partial class NativeAddon {
     /// <remarks>
     /// Names are limited to 31 characters.
     /// </remarks>
-    public string InternalName {
+    public required string InternalName {
         get;
         init => field = new string(value.Replace(" ", "").Take(31).ToArray());
     } = string.Empty;
@@ -20,7 +20,7 @@ public unsafe partial class NativeAddon {
     /// <summary>
     /// Gets or sets the addons main title string.
     /// </summary>
-    public ReadOnlySeString Title {
+    public required ReadOnlySeString Title {
         get;
         set {
             field = value;

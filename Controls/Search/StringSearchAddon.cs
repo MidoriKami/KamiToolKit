@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ public sealed class StringSearchAddon : AbstractSearchAddon<string, StringListIt
     /// <summary>
     /// Constructs a new <see cref="StringSearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public StringSearchAddon() {
         InternalName = "StringSearch";
         Title = "String Search";

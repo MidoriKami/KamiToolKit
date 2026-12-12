@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,6 +18,7 @@ public class ItemSearchAddon : AbstractSearchAddon<Item, LargeItemListItemNode>,
     /// <summary>
     /// Constructs a new <see cref="ItemSearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public ItemSearchAddon() {
         InternalName = "ItemSearch";
         Title = "Item Search";
