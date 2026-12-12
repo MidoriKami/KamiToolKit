@@ -39,8 +39,6 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
     public void Update() {
         UpdateSlotAppearance();
 
-        TryProcessKeybind();
-
         if (lastClickTime is not null && DateTime.UtcNow - lastClickTime > TimeSpan.FromMilliseconds(330)) {
             IconNode.IconExtras.Timeline?.PlayAnimation(4);
             lastClickTime = null;
@@ -134,6 +132,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
         }
 
         IGameGui.Get().AgentUpdate += OnAgentUpdate;
+        IFramework.Get().Update += OnFrameworkUpdate;
         RegisterDebugWindow();
     }
 
@@ -144,6 +143,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
         base.Dispose(isNativeDestructor);
 
         IGameGui.Get().AgentUpdate -= OnAgentUpdate;
+        IFramework.Get().Update -= OnFrameworkUpdate;
         UnregisterDebugWindow();
 
         hotbarData->PopUpHelp.Dtor();
@@ -156,6 +156,9 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
             SetHotbarSlotFromPayload(Payload);
         }
     }
+
+    private void OnFrameworkUpdate(IFramework framework)
+        => TryProcessKeybind();
 
     private unsafe void OnHotbarNodeRollOver(DragDropNode thisNode) {
         HideTooltip();
@@ -215,6 +218,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
                 }
 
                 dragSourceNode.Payload = Payload.Clone();
+                dragSourceNode.SetSlot(dragSourceNode.Payload);
                 Payload = sourcePayload;
             }
 
@@ -321,7 +325,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
         // Modifier (if any), and main key is pressed here.
 
         // Clear the pressed key, leave modifiers pressed.
-        keyStateService[(int)keyBind.Key] = false;
+        keyStateService.SetRawValue((int)keyBind.Key, 0);
 
         OnKeybindPressed();
     }
