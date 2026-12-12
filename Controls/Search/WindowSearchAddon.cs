@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
@@ -18,6 +19,7 @@ public sealed class WindowSearchAddon : AbstractSearchAddon<Pointer<AtkUnitBase>
     /// <summary>
     /// Constructs a new <see cref="WindowSearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public WindowSearchAddon() {
         InternalName = "WindowSearch";
         Title = "Window Search";

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Threading;
 using System.Threading.Tasks;
@@ -14,17 +15,10 @@ namespace KamiToolKit.Controls.Search;
 /// </summary>
 public sealed class CurrencySearchAddon : ItemSearchAddon, ISearchAddon<Item> {
 
-    /// <inheritdoc />
-    public new static Task<IReadOnlyList<Item>?> ShowAsync(CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<CurrencySearchAddon>(cancellationToken);
-
-    /// <inheritdoc />
-    public new static Task<IReadOnlyList<Item>?> ShowAsync(IEnumerable<Item> optionsList, CancellationToken cancellationToken = default)
-        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<CurrencySearchAddon>(optionsList, cancellationToken);
-
     /// <summary>
     /// Constructs a new <see cref="CurrencySearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public CurrencySearchAddon() {
         InternalName = "CurrencySearch";
         Title = "CurrencySearch";
@@ -34,4 +28,12 @@ public sealed class CurrencySearchAddon : ItemSearchAddon, ISearchAddon<Item> {
             .. IDataManager.Get().GetCurrencyItems(),
         ];
     }
+
+    /// <inheritdoc />
+    public new static Task<IReadOnlyList<Item>?> ShowAsync(CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<CurrencySearchAddon>(cancellationToken);
+
+    /// <inheritdoc />
+    public new static Task<IReadOnlyList<Item>?> ShowAsync(IEnumerable<Item> optionsList, CancellationToken cancellationToken = default)
+        => AbstractSearchAddon<Item, LargeItemListItemNode>.ShowAsync<CurrencySearchAddon>(optionsList, cancellationToken);
 }

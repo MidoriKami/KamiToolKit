@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Numerics;
 using System.Threading;
@@ -19,6 +20,7 @@ public sealed class TerritoryTypeSearchAddon : AbstractSearchAddon<TerritoryType
     /// <summary>
     /// Constructs a new <see cref="TerritoryTypeSearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public TerritoryTypeSearchAddon() {
         InternalName = "TerritoryTypeSearch";
         Title = "Territory Search";

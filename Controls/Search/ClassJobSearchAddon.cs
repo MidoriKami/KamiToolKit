@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,6 +17,7 @@ public sealed class ClassJobSearchAddon : AbstractSearchAddon<ClassJob, LargeCla
     /// <summary>
     /// Constructs a new <see cref="ClassJobSearchAddon"/> instance.
     /// </summary>
+    [SetsRequiredMembers]
     public ClassJobSearchAddon() {
         InternalName = "ClassJobSearch";
         Title = "Class Job Search";
