@@ -309,6 +309,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
     }
 
     private unsafe void TryProcessKeybind() {
+        if (!ResNode->IsActuallyVisible) return;
         if (ICondition.Get().Any(ConditionFlag.OccupiedInQuestEvent)) return;
         if (KeyBind is not { Key: not SeVirtualKey.NO_KEY } keyBind) return;
         if (RaptureAtkModule.Instance()->IsTextInputActive()) return;
