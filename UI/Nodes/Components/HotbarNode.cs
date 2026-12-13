@@ -39,6 +39,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
     public void Update() {
         UpdateSlotAppearance();
 
+        // Specific time appears to match squares own debouncing for click-flash reset.
         if (lastClickTime is not null && DateTime.UtcNow - lastClickTime > TimeSpan.FromMilliseconds(330)) {
             IconNode.IconExtras.Timeline?.PlayAnimation(4);
             lastClickTime = null;
@@ -49,25 +50,65 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
     public KeySetting? KeyBind { get; set; }
 
     /// <inheritdoc/>
-    public bool IsEmpty => Payload.Type is 0 or DragDropType.Nothing;
+    public bool IsEmpty
+        => Payload.Type is 0 or DragDropType.Nothing;
+
+    /// <summary>
+    /// The item ID represented by this slot, when it contains an inventory item.
+    /// </summary>
+    public unsafe uint? ItemId
+        => Payload.Type is DragDropType.Item && hotbarData->CommandType is RaptureHotbarModule.HotbarSlotType.Item
+            ? hotbarData->CommandId
+            : null;
 
     /// <inheritdoc/>
-    public void SetAction(uint actionId) {
-        SetHotbarSlotFromPayload(new DragDropPayload {
+    public void SetAction(uint actionId)
+        => SetHotbarSlotFromPayload(new DragDropPayload {
             Type = DragDropType.Action,
             Int2 = (int) actionId,
         });
-    }
 
     /// <inheritdoc/>
-    public void SetSlot(DragDropPayload payload)
-        => SetHotbarSlotFromPayload(payload);
+    public void SetSlot(DragDropPayload payload) {
+        if (payload.Type is DragDropType.Item && payload.Int1 is 0 && payload.ReferenceIndex is 0) {
+            SetItemSlot((uint)payload.Int2);
+            return;
+        }
+
+        SetHotbarSlotFromPayload(payload);
+    }
+
+    /// <summary>
+    /// Restores an item payload by its stable item ID rather than its original inventory location.
+    /// </summary>
+    public void SetSlot(DragDropPayload payload, uint itemId) {
+        if (payload.Type is DragDropType.Item) {
+            SetItemSlot(itemId);
+            return;
+        }
+
+        SetHotbarSlotFromPayload(payload);
+    }
+
+    /// <summary>
+    /// Sets an inventory item slot by its stable item ID without retaining an inventory location.
+    /// </summary>
+    public void SetItemSlot(uint itemId)
+        => SetHotbarSlotFromPayload(new DragDropPayload {
+            Type = DragDropType.Item,
+            Int2 = (int)itemId,
+        }, itemId);
 
     /// <inheritdoc/>
     public void SetSlot(DragDropType type, uint id) {
+        if (type is DragDropType.Item) {
+            SetItemSlot(id);
+            return;
+        }
+
         SetHotbarSlotFromPayload(new DragDropPayload {
             Type = type,
-            Int2 = (int) id,
+            Int2 = (int)id,
         });
     }
 
@@ -153,7 +194,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
 
     private void OnAgentUpdate(AgentUpdateFlag agentFlags) {
         if (agentFlags.HasFlag(AgentUpdateFlag.InventoryUpdate) || agentFlags.HasFlag(AgentUpdateFlag.ActionBarUpdate)) {
-            SetHotbarSlotFromPayload(Payload);
+            SetHotbarSlotFromPayload(Payload, ItemId);
         }
     }
 
@@ -199,8 +240,12 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
     private unsafe void OnHotbarNodePayloadAccepted(DragDropNode thisNode, DragDropPayload payload) {
         if (settingSourceNodeData) return;
 
+        uint? itemIdToApply = null;
+        DragDropPayload payloadToApply;
+
         // If source is another KTK Node
         if (dragSourceNode is not null) {
+            itemIdToApply = dragSourceNode.ItemId;
 
             // And we are not empty, we need to swap our slots.
             if (hotbarData->IsValid) {
@@ -209,6 +254,7 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
                 // Call OnPayloadAccepted to trigger any down-stream events that are listening for payload change.
                 try {
                     settingSourceNodeData = true;
+                    dragSourceNode.SetHotbarSlotFromPayload(Payload, ItemId);
                     dragSourceNode.OnPayloadAccepted?.Invoke(dragSourceNode, Payload);
                 }
 
@@ -217,14 +263,12 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
                     settingSourceNodeData = false;
                 }
 
-                dragSourceNode.Payload = Payload.Clone();
-                dragSourceNode.SetSlot(dragSourceNode.Payload);
-                Payload = sourcePayload;
+                payloadToApply = sourcePayload;
             }
 
             // If we are empty, take the sources payload, and tell it to discard what it has
             else {
-                Payload = dragSourceNode.Payload.Clone();
+                payloadToApply = dragSourceNode.Payload.Clone();
                 dragSourceNode.OnDiscard?.Invoke(dragSourceNode);
             }
 
@@ -237,10 +281,10 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
             // If source is a native slot, eventually write this code to get the HotbarSlot* and clear it
             // But too lazy for that right now.
 
-            Payload = payload.Clone();
+            payloadToApply = payload;
         }
 
-        SetHotbarSlotFromPayload(Payload);
+        SetHotbarSlotFromPayload(payloadToApply, itemIdToApply);
         Update();
     }
 
@@ -411,59 +455,80 @@ public partial class HotbarNode : DragDropNode, IHotbarNode {
         KeybindTextNode.IsVisible = KeyBind is not null && hotbarData->IsValid || IsBackgroundShown;
     }
 
-    private unsafe void SetHotbarSlotFromPayload(DragDropPayload payload) {
-        var hotbarSlotType = UIGlobals.GetHotbarSlotTypeFromDragDropType(payload.Type);
+    private unsafe void SetHotbarSlotFromPayload(DragDropPayload payload, uint? stableItemId = null) {
+        RaptureHotbarModule.HotbarSlotType hotbarSlotType;
+        uint id;
 
-        IPluginLog.Get().Verbose("HotbarSlot received payload:\n" +
-                                 $"Type: {payload.Type}\n" +
-                                 $"Int1: {payload.Int1}\n" +
-                                 $"Int2: {payload.Int2}\n" +
-                                 $"ReferenceIndex: {payload.ReferenceIndex}");
-
-
-        switch (hotbarSlotType) {
-            case RaptureHotbarModule.HotbarSlotType.InventoryItem:
-
-                if (payload.Int1 is not (48 or 49 or 50 or 51)) {
-                    IPluginLog.Get().Verbose("Received item from invalid location, skipping setting hotbar.");
-                    return;
-                }
-
-                var sorterEntry = ItemOrderModule.Instance()->InventorySorter->Items[payload.ReferenceIndex].Value;
-                var id = (uint)sorterEntry->Page << 16 | (uint)sorterEntry->Slot & 0xFFFF;
-
-                Payload = payload.Clone();
-                hotbarData->Clear();
-                hotbarData->Set(hotbarSlotType, id);
+        if (payload.Type is DragDropType.Item && stableItemId is { } itemId) {
+            if (itemId is 0 or uint.MaxValue) {
+                ClearSlot();
                 return;
+            }
 
-            case RaptureHotbarModule.HotbarSlotType.KeyItem:
-                if (payload.Int1 is not 7) {
-                    IPluginLog.Get().Verbose("Received key item from invalid location, skipping setting hotbar.");
-                    return;
-                }
+            hotbarSlotType = RaptureHotbarModule.HotbarSlotType.Item;
+            id = itemId;
+        }
+        else {
+            hotbarSlotType = UIGlobals.GetHotbarSlotTypeFromDragDropType(payload.Type);
 
-                Payload = payload.Clone();
-                hotbarData->Clear();
-                hotbarData->Set(hotbarSlotType, (uint) payload.ReferenceIndex);
+            IPluginLog.Get().Verbose("HotbarSlot received payload:\n" +
+                                     $"Type: {payload.Type}\n" +
+                                     $"Int1: {payload.Int1}\n" +
+                                     $"Int2: {payload.Int2}\n" +
+                                     $"ReferenceIndex: {payload.ReferenceIndex}");
+
+            switch (hotbarSlotType) {
+                case RaptureHotbarModule.HotbarSlotType.InventoryItem:
+                    if (payload.Int1 is not (48 or 49 or 50 or 51)) {
+                        IPluginLog.Get().Verbose("Received item from invalid location, skipping setting hotbar.");
+                        ClearSlot();
+                        return;
+                    }
+
+                    var sorterEntry = ItemOrderModule.Instance()->InventorySorter->Items[payload.ReferenceIndex].Value;
+                    id = (uint) sorterEntry->Page << 16 | (uint) sorterEntry->Slot & 0xFFFF;
+                    break;
+
+                case RaptureHotbarModule.HotbarSlotType.KeyItem:
+                    if (payload.Int1 is not 7) {
+                        IPluginLog.Get().Verbose("Received key item from invalid location, skipping setting hotbar.");
+                        return;
+                    }
+
+                    id = (uint) payload.ReferenceIndex;
+                    break;
+
+                case RaptureHotbarModule.HotbarSlotType.Crystal:
+                    if (payload.Int1 is not 9) {
+                        IPluginLog.Get().Verbose("Received crystal item from invalid location, skipping setting hotbar.");
+                        return;
+                    }
+
+                    id = (uint) payload.ReferenceIndex;
+                    break;
+
+                default:
+                    id = (uint) payload.Int2;
+                    break;
+            }
+        }
+
+        hotbarData->Clear();
+        hotbarData->Set(hotbarSlotType, id);
+
+        if (payload.Type is DragDropType.Item) {
+            if (hotbarData->CommandType is not RaptureHotbarModule.HotbarSlotType.Item) {
+                ClearSlot();
                 return;
+            }
 
-            case RaptureHotbarModule.HotbarSlotType.Crystal:
-                if (payload.Int1 is not 9) {
-                    IPluginLog.Get().Verbose("Received crystal item from invalid location, skipping setting hotbar.");
-                    return;
-                }
-
-                Payload = payload.Clone();
-                hotbarData->Clear();
-                hotbarData->Set(hotbarSlotType, (uint) payload.ReferenceIndex);
-                return;
-
-            default:
-                Payload = payload.Clone();
-                hotbarData->Clear();
-                hotbarData->Set(hotbarSlotType, (uint) Payload.Int2);
-                return;
+            Payload = new DragDropPayload {
+                Type = DragDropType.Item,
+                Int2 = (int)hotbarData->CommandId,
+            };
+        }
+        else {
+            Payload = payload.Clone();
         }
     }
 
