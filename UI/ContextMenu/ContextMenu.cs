@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using FFXIVClientStructs.FFXIV.Client.UI.Agent;
 using FFXIVClientStructs.FFXIV.Component.GUI;
+using KamiToolKit.Core.Primitives;
 using KamiToolKit.UI.Events;
 using Lumina.Text.ReadOnly;
 
@@ -72,10 +73,17 @@ public unsafe class ContextMenu : IDisposable {
     /// <summary>
     /// Opens a menu with the currently configured context menu entries.
     /// </summary>
-    public void Open() {
+    /// <remarks>
+    /// sourceNode is required to wire the context menu to a parent addon.
+    /// </remarks>
+    public void Open(NodeBase? sourceNode) {
+        if (sourceNode is null) return;
+        if (sourceNode.ParentAddon is null) return;
+
         var agentContextMenu = AgentContext.Instance();
 
         agentContextMenu->ClearMenu();
+        agentContextMenu->OwnerAddon = sourceNode.ParentAddon->Id;
 
         mainMenuEntries = [];
         mainMenuSubMenus = [];
