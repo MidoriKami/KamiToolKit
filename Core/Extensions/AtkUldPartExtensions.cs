@@ -49,8 +49,6 @@ public static unsafe class AtkUldPartExtensions {
             try {
                 if (part.UldAsset is null) return;
 
-                path = path.ToLowerInvariant();
-
                 part.TryUnloadTexture();
 
                 // Check for empty path after unloading, as setting empty
