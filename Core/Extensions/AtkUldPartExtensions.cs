@@ -22,17 +22,27 @@ public static unsafe class AtkUldPartExtensions {
         /// <summary>
         /// Gets if the texture is not null and ready.
         /// </summary>
-        public bool IsTextureReady => part.UldAsset is not null && part.UldAsset->AtkTexture.IsTextureReady();
+        public bool IsTextureReady {
+            get {
+                if (part.UldAsset is null) return false;
+                if (part.UldAsset->AtkTexture.Resource is null) return false;
+                if (part.UldAsset->AtkTexture.Resource->TexFileResourceHandle is null) return false;
+
+                return part.UldAsset is not null && part.UldAsset->AtkTexture.IsTextureReady();
+            }
+        }
 
         /// <summary>
         /// Gets the size of the loaded texture, or <see cref="Vector2.Zero"/> if null or not ready.
         /// </summary>
-        public Vector2 LoadedTextureSize => part.GetActualTextureSize();
+        public Vector2 LoadedTextureSize
+            => part.GetActualTextureSize();
 
         /// <summary>
         /// Gets the texture path of the loaded texture, or <see cref="string.Empty"/> if null or not ready.
         /// </summary>
-        public string LoadedPath => part.GetLoadedPath();
+        public string LoadedPath
+            => part.GetLoadedPath();
 
         /// <summary>
         /// Load the texture from the given path.
