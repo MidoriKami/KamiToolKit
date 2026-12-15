@@ -222,8 +222,10 @@ public unsafe partial class NodeBase {
 
         AddEvent(AtkEventType.MouseOver, ShowTooltip);
         AddEvent(AtkEventType.MouseOut, HideTooltip);
-        OnVisibilityToggled += ToggleCollisionFlag;
-        ToggleCollisionFlag(IsVisible);
+
+        if (this is not ComponentNode) {
+            AddNodeFlags(NodeFlags.HasCollision);
+        }
 
         tooltipEventsRegistered = true;
     }
@@ -232,19 +234,7 @@ public unsafe partial class NodeBase {
         if (tooltipEventsRegistered) {
             RemoveEvent(AtkEventType.MouseOver, ShowTooltip);
             RemoveEvent(AtkEventType.MouseOut, HideTooltip);
-            OnVisibilityToggled -= ToggleCollisionFlag;
             tooltipEventsRegistered = false;
-        }
-    }
-
-    private void ToggleCollisionFlag(bool isVisible) {
-        if (this is ComponentNode) return;
-
-        if (isVisible) {
-            AddNodeFlags(NodeFlags.HasCollision);
-        }
-        else {
-            RemoveNodeFlags(NodeFlags.HasCollision);
         }
     }
 }

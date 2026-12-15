@@ -16,9 +16,9 @@ namespace KamiToolKit.Core.Primitives;
 public abstract unsafe partial class NodeBase : INode {
 
     private static bool EnableSizingWarnings { get; set; } = false;
-    private Action<bool>? OnVisibilityToggled { get; set; }
-    private bool? lastIsVisible;
     private bool isInsideSizeChanged;
+    private bool? hasCollision;
+    private bool? hasClickableCursor;
 
     /// <summary>
     /// Gets or sets the nodes X position relative to its parent node.
@@ -264,18 +264,14 @@ public abstract unsafe partial class NodeBase : INode {
     /// Gets or sets this node's visibility.
     /// </summary>
     /// <remarks>
-    /// Triggers <see cref="OnVisibilityToggled"/> if the visibility has changed.
+    /// Disables collision and clickable cursor flags while the node is hidden, restoring them when shown.
     /// </remarks>
     public virtual bool IsVisible {
         get => ResNode->Visible;
         set {
             if (ResNode->Visible == value) return;
             ResNode->Visible = value;
-
-            if (lastIsVisible is null || lastIsVisible != value) {
-                OnVisibilityToggled?.Invoke(value);
-                lastIsVisible = value;
-            }
+            ApplyInteractionFlags();
         }
     }
 
@@ -283,8 +279,18 @@ public abstract unsafe partial class NodeBase : INode {
     /// Gets or sets the nodes flags.
     /// </summary>
     public NodeFlags NodeFlags {
-        get => ResNode->NodeFlags;
-        set => ResNode->NodeFlags = value;
+        get {
+            var flags = ResNode->NodeFlags;
+            if (hasCollision is { } shouldHaveCollision) {
+                flags = shouldHaveCollision ? flags | NodeFlags.HasCollision : flags & ~NodeFlags.HasCollision;
+            }
+
+            return flags;
+        }
+        set {
+            hasCollision = value.HasFlag(NodeFlags.HasCollision);
+            ResNode->NodeFlags = ResNode->Visible ? value : value & ~NodeFlags.HasCollision;
+        }
     }
 
     /// <summary>
@@ -376,9 +382,20 @@ public abstract unsafe partial class NodeBase : INode {
     /// Gets or sets this node's DrawFlags.
     /// </summary>
     public virtual DrawFlags DrawFlags {
-        get => (DrawFlags)ResNode->DrawFlags;
-        set => ResNode->DrawFlags = (uint)value & 0b1111_1111_1111_1100_0000_0011_1111_1111 |
-                                    ResNode->DrawFlags & 0b0000_0000_0000_0011_1111_1100_0000_0000;
+        get {
+            var flags = (DrawFlags)ResNode->DrawFlags;
+            if (hasClickableCursor is { } shouldHaveClickableCursor) {
+                flags = shouldHaveClickableCursor ? flags | DrawFlags.ClickableCursor : flags & ~DrawFlags.ClickableCursor;
+            }
+
+            return flags;
+        }
+        set {
+            hasClickableCursor = value.HasFlag(DrawFlags.ClickableCursor);
+            var effectiveFlags = ResNode->Visible ? value : value & ~DrawFlags.ClickableCursor;
+            ResNode->DrawFlags = (uint)effectiveFlags & 0b1111_1111_1111_1100_0000_0011_1111_1111 |
+                                 ResNode->DrawFlags & 0b0000_0000_0000_0011_1111_1100_0000_0000;
+        }
     }
 
     /// <summary>
@@ -481,6 +498,25 @@ public abstract unsafe partial class NodeBase : INode {
     /// Overridable function that is called whenever this node's size is changed.
     /// </summary>
     protected virtual void OnSizeChanged() { }
+
+    private void ApplyInteractionFlags() {
+        hasCollision ??= ResNode->NodeFlags.HasFlag(NodeFlags.HasCollision);
+        hasClickableCursor ??= (ResNode->DrawFlags & (uint)DrawFlags.ClickableCursor) != 0;
+
+        if (ResNode->Visible && hasCollision.Value) {
+            ResNode->NodeFlags |= NodeFlags.HasCollision;
+        }
+        else {
+            ResNode->NodeFlags &= ~NodeFlags.HasCollision;
+        }
+
+        if (ResNode->Visible && hasClickableCursor.Value) {
+            ResNode->DrawFlags |= (uint)DrawFlags.ClickableCursor;
+        }
+        else {
+            ResNode->DrawFlags &= ~(uint)DrawFlags.ClickableCursor;
+        }
+    }
 
     private SizeChangedGuard SuppressSizeChanged() {
         isInsideSizeChanged = true;
