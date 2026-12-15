@@ -130,7 +130,8 @@ public static unsafe class AtkUldPartExtensions {
             if (partSet >= loadedUld.Parts.Length) return false;
 
             var parts = loadedUld.Parts[partSet].Parts;
-            if (parts is null || partId >= parts.Length) return false;
+            if (parts is null) return false;
+            if (partId >= parts.Length) return false;
 
             var sourcePart = parts[partId];
             var asset = loadedUld.AssetData.FirstOrDefault(entry => entry.Id == sourcePart.TextureId);
@@ -176,7 +177,6 @@ public static unsafe class AtkUldPartExtensions {
             var height = part.UldAsset->AtkTexture.GetTextureHeight();
             return new Vector2(width, height);
         }
-
     }
 
     private static IconSubFolder GetIconSubFolder(uint iconId) {
