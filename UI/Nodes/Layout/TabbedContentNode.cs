@@ -13,7 +13,7 @@ namespace KamiToolKit.UI.Nodes.Layout;
 /// <summary>
 /// This node represents a tab bar and multiple VerticalListNode's representing the tab contents.
 /// </summary>
-public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
+public sealed unsafe class TabbedContentNode : LayoutNode, ITabbedContentNode {
 
     /// <inheritdoc />
     public LayoutFill LayoutFill { get; set; } = LayoutFill.Vertical;
@@ -190,6 +190,11 @@ public sealed class TabbedContentNode : LayoutNode, ITabbedContentNode {
     private void HandleTabClick(int selectedIndex) {
         foreach (var (index, node) in ContentNodes.Index()) {
             node.IsVisible = index == selectedIndex;
+        }
+
+        if (ParentAddon is not null) {
+            ParentAddon->UldManager.UpdateDrawNodeList();
+            ParentAddon->UpdateCollisionNodeList(false);
         }
 
         OnTabChanged?.Invoke();
