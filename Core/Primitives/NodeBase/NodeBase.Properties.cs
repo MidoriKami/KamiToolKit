@@ -270,8 +270,25 @@ public abstract unsafe partial class NodeBase : INode {
         get => ResNode->Visible;
         set {
             if (ResNode->Visible == value) return;
+
+            hasCollision ??= ResNode->NodeFlags.HasFlag(NodeFlags.HasCollision);
+            hasClickableCursor ??= (ResNode->DrawFlags & (uint)DrawFlags.ClickableCursor) != 0;
+
             ResNode->Visible = value;
-            ApplyInteractionFlags();
+
+            if (value && hasCollision.Value) {
+                ResNode->NodeFlags |= NodeFlags.HasCollision;
+            }
+            else {
+                ResNode->NodeFlags &= ~NodeFlags.HasCollision;
+            }
+
+            if (value && hasClickableCursor.Value) {
+                ResNode->DrawFlags |= (uint)DrawFlags.ClickableCursor;
+            }
+            else {
+                ResNode->DrawFlags &= ~(uint)DrawFlags.ClickableCursor;
+            }
         }
     }
 
@@ -498,25 +515,6 @@ public abstract unsafe partial class NodeBase : INode {
     /// Overridable function that is called whenever this node's size is changed.
     /// </summary>
     protected virtual void OnSizeChanged() { }
-
-    private void ApplyInteractionFlags() {
-        hasCollision ??= ResNode->NodeFlags.HasFlag(NodeFlags.HasCollision);
-        hasClickableCursor ??= (ResNode->DrawFlags & (uint)DrawFlags.ClickableCursor) != 0;
-
-        if (ResNode->Visible && hasCollision.Value) {
-            ResNode->NodeFlags |= NodeFlags.HasCollision;
-        }
-        else {
-            ResNode->NodeFlags &= ~NodeFlags.HasCollision;
-        }
-
-        if (ResNode->Visible && hasClickableCursor.Value) {
-            ResNode->DrawFlags |= (uint)DrawFlags.ClickableCursor;
-        }
-        else {
-            ResNode->DrawFlags &= ~(uint)DrawFlags.ClickableCursor;
-        }
-    }
 
     private SizeChangedGuard SuppressSizeChanged() {
         isInsideSizeChanged = true;
