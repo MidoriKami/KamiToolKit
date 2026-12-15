@@ -9,6 +9,12 @@ namespace KamiToolKit.Core.Interfaces;
 public interface IListNode<T, TU> : INode, IOptionMultiSelectable<T>, IPlaceholderText, IUpdatable, IScrollable {
 
     /// <summary>
+    /// Gets or sets the action invoked when an option is confirmed with the OK input.
+    /// An unselected option is selected before this action is invoked.
+    /// </summary>
+    Action<T>? OnOptionConfirmed { get; set; }
+
+    /// <summary>
     /// Gets or sets the action to be invoked when an item is changed.
     /// Also provides reference to the node used.
     /// </summary>

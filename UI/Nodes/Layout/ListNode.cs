@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using FFXIVClientStructs.FFXIV.Client.System.Input;
+using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Core.Enums;
 using KamiToolKit.Core.Interfaces;
@@ -67,6 +68,9 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
 
     /// <inheritdoc/>
     public Action<T>? OnOptionSelected { get; set; }
+
+    /// <inheritdoc/>
+    public Action<T>? OnOptionConfirmed { get; set; }
 
     /// <inheritdoc/>
     public Action<TU, T>? OnItemStateChanged { get; set; }
@@ -433,27 +437,36 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         if (eventType is not AtkEventType.InputReceived) return;
 
         var inputId = (InputId)atkEventData->InputData.InputId;
+        var inputState = atkEventData->InputData.State;
+
         switch (inputId) {
             case InputId.OK:
                 atkEvent->SetEventIsHandled();
 
-                if (atkEventData->InputData.State is InputState.Down) {
+                if (inputState is InputState.Down) {
                     confirmInputPressedNodes.Add(node);
                     return;
                 }
 
-                if (atkEventData->InputData.State is not InputState.Up) return;
+                if (inputState is not InputState.Up) return;
                 if (!confirmInputPressedNodes.Remove(node)) return;
-                if (node.ItemData is null) return;
+                if (node.ItemData is not { } itemData) return;
                 if (!node.EnableSelection) return;
-                if (node.IsSelected && !AllowReselection) return;
 
-                node.OnClick?.Invoke(node);
+                if (!node.IsSelected) {
+                    node.OnClick?.Invoke(node);
+                }
+
+                OnOptionConfirmed?.Invoke(itemData);
                 return;
 
             case InputId.LEFT or InputId.RIGHT or InputId.UP or InputId.DOWN:
-                if (atkEventData->InputData.State is not InputState.Up && ScrollForNavigation(node, inputId, atkEvent)) return;
-                if (atkEventData->InputData.State is not InputState.Up) return;
+                if (inputState is InputState.Up && inputId is InputId.UP or InputId.DOWN) {
+                    scrollSoundPlayed = false;
+                }
+
+                if (inputState is not InputState.Up && ScrollForNavigation(node, inputId, atkEvent)) return;
+                if (inputState is not InputState.Up) return;
                 if (!SelectOnNavigation) return;
                 if (node.ItemData is null) return;
                 if (!node.EnableSelection) return;
@@ -492,6 +505,10 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             node.OnClick?.Invoke(node);
         }
 
+        if (!scrollSoundPlayed) {
+            scrollSoundPlayed = true;
+            UIGlobals.PlaySoundEffect(0);
+        }
         return true;
     }
 
@@ -500,4 +517,5 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     private readonly float itemHeight;
     private int scrollPosition;
     private int nodeCount;
+    private bool scrollSoundPlayed;
 }
