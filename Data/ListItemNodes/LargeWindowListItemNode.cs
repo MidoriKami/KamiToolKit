@@ -1,4 +1,6 @@
+using System.Drawing;
 using System.Numerics;
+using Dalamud.Interface;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using FFXIVClientStructs.Interop;
 using KamiToolKit.Core.Interfaces;
@@ -12,23 +14,21 @@ namespace KamiToolKit.Data.ListItemNodes;
 public class WindowListItemNode : ListItemNode<Pointer<AtkUnitBase>>, IListItemNode {
 
     /// <inheritdoc/>
-    public static float ItemHeight => 48.0f;
-
-    /// <summary>
-    /// Gets the image node used to indicate the addon's visibility.
-    /// </summary>
-    protected IconImageNode VisibilityIconNode { get; }
-
-    /// <summary>
-    /// Gets the text node used for show the addons name.
-    /// </summary>
-    protected TextNode AddonNameTextNode { get; }
+    public static float ItemHeight => 36.0f;
 
     /// <inheritdoc/>
     protected override unsafe void SetNodeData(Pointer<AtkUnitBase> itemData) {
         if (itemData.Value is null) return;
 
-        VisibilityIconNode.MultiplyColor = itemData.Value->IsVisible ? Vector3.One : Vector3.One * 1.0f / 3.0f;
+        if (itemData.Value->IsVisible) {
+            VisibilityTextNode.String = "Visible";
+            VisibilityTextNode.TextColor = KnownColor.Lime.Vector();
+        }
+        else {
+            VisibilityTextNode.String = "Hidden";
+            VisibilityTextNode.TextColor = KnownColor.LightGray.Vector();
+        }
+
         AddonNameTextNode.String = itemData.Value->NameString;
     }
 
@@ -36,11 +36,12 @@ public class WindowListItemNode : ListItemNode<Pointer<AtkUnitBase>>, IListItemN
     /// Constructs a new <see cref="WindowListItemNode"/>
     /// </summary>
     public WindowListItemNode() {
-        VisibilityIconNode = new IconImageNode {
-            FitTexture = true,
-            IconId = 240201,
+        VisibilityTextNode = new TextNode {
+            AlignmentType = AlignmentType.Right,
+            TextFlags = TextFlags.Emboss,
+            FontSize = 12,
         };
-        VisibilityIconNode.AttachNode(this);
+        VisibilityTextNode.AttachNode(this);
 
         AddonNameTextNode = new TextNode {
             TextFlags = TextFlags.Ellipsis | TextFlags.Emboss,
@@ -52,10 +53,13 @@ public class WindowListItemNode : ListItemNode<Pointer<AtkUnitBase>>, IListItemN
     protected override void OnSizeChanged() {
         base.OnSizeChanged();
 
-        VisibilityIconNode.Size = new Vector2(Height - 4.0f, Height - 4.0f);
-        VisibilityIconNode.Position = new Vector2(2.0f, 2.0f);
+        VisibilityTextNode.Size = new Vector2(64.0f, Height);
+        VisibilityTextNode.Position = new Vector2(Width - VisibilityTextNode.Width - 8.0f, 0.0f);
 
-        AddonNameTextNode.Size = new Vector2(Width - Height - 4.0f - 4.0f, Height);
-        AddonNameTextNode.Position = new Vector2(VisibilityIconNode.Bounds.Right + 4.0f, 0.0f);
+        AddonNameTextNode.Size = new Vector2(Width - VisibilityTextNode.Width - 24.0f, Height);
+        AddonNameTextNode.Position = new Vector2(8.0f, 0.0f);
     }
+
+    private TextNode VisibilityTextNode { get; }
+    private TextNode AddonNameTextNode { get; }
 }
