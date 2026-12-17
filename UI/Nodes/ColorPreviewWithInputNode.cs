@@ -37,18 +37,18 @@ public class ColorPreviewWithInput : ResNode, IColorPreviewWithInputNode {
 
     /// <inheritdoc />
     public override Vector4 Color {
-        get => ColorSquareNode.Color;
+        get => ColorSquareNode.DisplayedColor;
         set {
-            ColorSquareNode.Color = value;
+            ColorSquareNode.DisplayedColor = value;
             UpdateColorText();
         }
     }
 
     /// <inheritdoc />
     public override ColorHelpers.HsvaColor ColorHsva {
-        get => ColorSquareNode.ColorHsva;
+        get => ColorSquareNode.DisplayedColorHsva;
         set {
-            ColorSquareNode.ColorHsva = value;
+            ColorSquareNode.DisplayedColorHsva = value;
             UpdateColorText();
         }
     }

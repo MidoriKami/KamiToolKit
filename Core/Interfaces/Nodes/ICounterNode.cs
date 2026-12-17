@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a counter node for displaying formatted numbers.
 /// </summary>
-public interface ICounterNode {
+public interface ICounterNode : INode {
 
     /// <summary>
     /// Gets or sets the width of each digit.

@@ -5,7 +5,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a scroll bar node.
 /// </summary>
-public interface IScrollBarNode {
+public interface IScrollBarNode : INode {
 
     /// <summary>
     /// Gets or sets the current scroll position.

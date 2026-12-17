@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 using Dalamud.Interface;
 
 namespace KamiToolKit.Core.Interfaces.Nodes;
@@ -7,12 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing an alpha bar node for adjusting color transparency.
 /// </summary>
-public interface IAlphaBarNode {
-
-    /// <summary>
-    /// Gets or sets the current color value.
-    /// </summary>
-    Vector4 Color { get; set; }
+public interface IAlphaBarNode : INode {
 
     /// <summary>
     /// Gets or sets the current color in HSVA format.

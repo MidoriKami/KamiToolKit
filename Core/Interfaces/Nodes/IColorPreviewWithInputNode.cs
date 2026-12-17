@@ -8,7 +8,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a color preview node with a hex string input.
 /// </summary>
-public interface IColorPreviewWithInputNode {
+public interface IColorPreviewWithInputNode : INode {
 
     /// <summary>
     /// Action invoked when the color is changed, providing the color as HSVA.
@@ -24,11 +24,6 @@ public interface IColorPreviewWithInputNode {
     /// Gets or sets the hex string representation of the current color.
     /// </summary>
     ReadOnlySeString String { get; set; }
-
-    /// <summary>
-    /// Gets or sets the current color as RGBA.
-    /// </summary>
-    Vector4 Color { get; set; }
 
     /// <summary>
     /// Gets or sets the current color as HSVA.

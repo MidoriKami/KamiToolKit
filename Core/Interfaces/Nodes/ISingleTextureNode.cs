@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// Interface representing a node that displays a single texture with configurable coordinates and size.
 /// Inherits <see cref="ITexturePart"/> for shared texture path, coordinates, and size properties.
 /// </summary>
-public interface ISingleTextureNode : ITexturePart {
+public interface ISingleTextureNode : INode, ITexturePart {
 
     /// <summary>
     /// Gets or sets the texture's U coordinate for positioning.

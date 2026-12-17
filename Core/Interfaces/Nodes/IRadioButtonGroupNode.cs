@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a group of radio buttons.
 /// </summary>
-public interface IRadioButtonGroupNode {
+public interface IRadioButtonGroupNode : INode {
 
     /// <summary>
     /// Gets or sets the currently selected option by label.

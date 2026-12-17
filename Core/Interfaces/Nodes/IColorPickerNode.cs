@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a color picker node with hue, saturation, value, and alpha controls.
 /// </summary>
-public interface IColorPickerNode {
+public interface IColorPickerNode : INode {
 
     /// <summary>
     /// Gets the current color in HSVA format.

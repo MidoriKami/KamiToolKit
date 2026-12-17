@@ -11,10 +11,10 @@ public interface IColorDisplay {
     /// <summary>
     /// Gets or sets the displayed color as RGBA.
     /// </summary>
-    Vector4 Color { get; set; }
+    Vector4 DisplayedColor { get; set; }
 
     /// <summary>
     /// Gets or sets the displayed color as HSVA.
     /// </summary>
-    ColorHelpers.HsvaColor ColorHsva { get; set; }
+    ColorHelpers.HsvaColor DisplayedColorHsva { get; set; }
 }

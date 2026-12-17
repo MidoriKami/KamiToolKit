@@ -1,12 +1,11 @@
 using KamiToolKit.Core.Layout;
-using KamiToolKit.Core.Primitives;
 
 namespace KamiToolKit.Core.Interfaces.Nodes;
 
 /// <summary>
 /// Interface representing a RatioSplitNode
 /// </summary>
-public interface IRatioSplitNode : ILayoutUpdatable, ILayoutFiller, INode {
+public interface IRatioSplitNode : ILayoutNode, ILayoutFiller {
 
     /// <summary>
     /// Define a set of ratios, these need to add up to approx 1.0f.
@@ -25,10 +24,4 @@ public interface IRatioSplitNode : ILayoutUpdatable, ILayoutFiller, INode {
     /// Gets or sets if this node should resize itself to fit the contents.
     /// </summary>
     bool FitContents { get; set; }
-
-    /// <summary>
-    /// Adds a node to the ratio split node.
-    /// </summary>
-    /// <param name="node"></param>
-    void AddNode(NodeBase? node);
 }

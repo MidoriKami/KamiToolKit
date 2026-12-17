@@ -5,7 +5,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a progress bar node.
 /// </summary>
-public interface IProgressNode {
+public interface IProgressNode : INode {
 
     /// <summary>
     /// Gets or sets the current progress representation.

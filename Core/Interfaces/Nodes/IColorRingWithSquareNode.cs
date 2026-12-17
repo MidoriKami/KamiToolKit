@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a color ring with a gradient square for hue, saturation, and value selection.
 /// </summary>
-public interface IColorRingWithSquareNode {
+public interface IColorRingWithSquareNode : INode {
 
     /// <summary>
     /// Action invoked when the hue value changes.

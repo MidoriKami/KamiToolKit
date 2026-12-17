@@ -5,7 +5,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a collision node for handling input collision detection.
 /// </summary>
-public unsafe interface ICollisionNode {
+public unsafe interface ICollisionNode : INode {
 
     /// <summary>
     /// Gets or sets the collision type.

@@ -12,7 +12,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// </summary>
 /// <typeparam name="T">The data model type.</typeparam>
 /// <typeparam name="TU">The view type to render the data model.</typeparam>
-public interface INestableTreeListNode<T, TU> : ILayoutUpdatable, IScrollable where TU : NodeBase {
+public interface INestableTreeListNode<T, TU> : INode, ILayoutUpdatable, IScrollable where TU : NodeBase {
 
     /// <summary>
     /// Gets or sets the item spacing.

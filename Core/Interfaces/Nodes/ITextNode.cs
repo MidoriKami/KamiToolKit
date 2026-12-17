@@ -8,7 +8,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing the capabilities of a TextNode.
 /// </summary>
-public interface ITextNode : ITextLabel, IPredefinedText, ISelectableText, ILayoutFiller {
+public interface ITextNode : INode, ITextLabel, IPredefinedText, ISelectableText, ILayoutFiller {
 
     /// <summary>
     /// Gets or sets the vertical line spacing.

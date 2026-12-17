@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing an icon node.
 /// </summary>
-public interface IIconNode : IIcon {
+public interface IIconNode : INode, IIcon {
 
     /// <summary>
     /// Gets whether the icon is in the process of loading.

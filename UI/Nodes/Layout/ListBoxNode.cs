@@ -54,8 +54,8 @@ public class ListBoxNode : LayoutNode, IListBoxNode {
 
     /// <inheritdoc />
     public Vector4 BackgroundColor {
-        get => ColorImageNode.Color;
-        set => ColorImageNode.Color = value;
+        get => ColorImageNode.DisplayedColor;
+        set => ColorImageNode.DisplayedColor = value;
     }
 
     /// <inheritdoc />

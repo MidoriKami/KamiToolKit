@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a color edit node with a clickable color square and label.
 /// </summary>
-public interface IColorEditNode : ITextLabel {
+public interface IColorEditNode : INode, ITextLabel {
 
     /// <summary>
     /// Gets or sets the current color.

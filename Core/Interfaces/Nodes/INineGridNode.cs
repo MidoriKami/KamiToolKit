@@ -5,7 +5,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a texture node that stretches its parts to fit its content area.
 /// </summary>
-public interface INineGridNode : IPartsList {
+public interface INineGridNode : INode, IPartsList {
 
     /// <summary>
     /// Gets or sets the parts render type.

@@ -28,15 +28,27 @@ public class ColorSquareNode : ResNode, IColorSquareNode {
     public ColorImageNode SelectedColorPreviewBorderNode { get; }
 
     /// <inheritdoc />
+    public Vector4 DisplayedColor {
+        get => SelectedColorPreviewNode.DisplayedColor;
+        set => SelectedColorPreviewNode.DisplayedColor = value;
+    }
+
+    /// <inheritdoc />
     public override Vector4 Color {
-        get => SelectedColorPreviewNode.Color;
-        set => SelectedColorPreviewNode.Color = value;
+        get => DisplayedColor;
+        set => DisplayedColor = value;
     }
 
     /// <inheritdoc />
     public override ColorHelpers.HsvaColor ColorHsva {
-        get => SelectedColorPreviewNode.ColorHsva;
-        set => SelectedColorPreviewNode.ColorHsva = value;
+        get => DisplayedColorHsva;
+        set => DisplayedColorHsva = value;
+    }
+
+    /// <inheritdoc />
+    public ColorHelpers.HsvaColor DisplayedColorHsva {
+        get => SelectedColorPreviewNode.DisplayedColorHsva;
+        set => SelectedColorPreviewNode.DisplayedColorHsva = value;
     }
 
     /// <summary>
@@ -44,7 +56,7 @@ public class ColorSquareNode : ResNode, IColorSquareNode {
     /// </summary>
     public ColorSquareNode() {
         SelectedColorPreviewBorderNode = new ColorImageNode {
-            Color = KnownColor.White.Vector(),
+            DisplayedColor = KnownColor.White.Vector(),
         };
         SelectedColorPreviewBorderNode.AttachNode(this);
 
@@ -55,7 +67,7 @@ public class ColorSquareNode : ResNode, IColorSquareNode {
         AlphaLayerPreviewNode.AttachNode(this);
 
         SelectedColorPreviewNode = new ColorImageNode {
-            Color = new Vector4(1.0f, 0.0f, 0.0f, 1.0f),
+            DisplayedColor = new Vector4(1.0f, 0.0f, 0.0f, 1.0f),
         };
         SelectedColorPreviewNode.AttachNode(this);
     }

@@ -10,7 +10,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <remarks>
 /// Expected to be used by <see cref="TextNineGridNode"/> and <see cref="BackgroundTextNode"/>
 /// </remarks>
-public interface IBackgroundTextNode : ITextLabel {
+public interface IBackgroundTextNode : INode, ITextLabel {
 
     /// <summary>
     /// Gets or sets the background visibility.

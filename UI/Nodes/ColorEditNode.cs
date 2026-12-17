@@ -20,7 +20,7 @@ public class ColorEditNode : SimpleComponentNode, IColorEditNode {
         get => committedColor;
         set {
             committedColor = value;
-            squareNode.Color = value;
+            squareNode.DisplayedColor = value;
         }
     }
 
@@ -144,20 +144,20 @@ public class ColorEditNode : SimpleComponentNode, IColorEditNode {
 
         // Preview: only update the visual square, NOT the committed color.
         newColorPicker.OnColorPreviewed = color => {
-            squareNode.Color = color;
+            squareNode.DisplayedColor = color;
             OnColorPreviewed?.Invoke(color);
         };
 
         // Cancel: restore the visual square to the committed color and fire cancel callback.
         newColorPicker.OnColorCancelled = () => {
-            squareNode.Color = committedColor;
+            squareNode.DisplayedColor = committedColor;
             OnColorCancelled?.Invoke();
         };
 
         // Confirm: update the committed color and fire confirm callback.
         newColorPicker.OnColorConfirmed = color => {
             committedColor = color;
-            squareNode.Color = color;
+            squareNode.DisplayedColor = color;
             OnColorConfirmed?.Invoke(color);
         };
 

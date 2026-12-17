@@ -73,14 +73,14 @@ public unsafe class ColorSquareTextButtonNode : ButtonBase, IColorSquareTextButt
 
     /// <inheritdoc/>
     public ColorHelpers.HsvaColor? DefaultHsvaColor {
-        get => ColorNode.ColorHsva;
-        set => ColorNode.ColorHsva = value ?? default;
+        get => ColorNode.DisplayedColorHsva;
+        set => ColorNode.DisplayedColorHsva = value ?? default;
     }
 
     /// <inheritdoc/>
     public Vector4? DefaultColor {
-        get => ColorNode.Color;
-        set => ColorNode.Color = value ?? default;
+        get => ColorNode.DisplayedColor;
+        set => ColorNode.DisplayedColor = value ?? default;
     }
 
     /// <inheritdoc/>

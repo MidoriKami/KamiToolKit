@@ -7,7 +7,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a window node with title, subtitle, and button controls.
 /// </summary>
-public interface IWindowNode {
+public interface IWindowNode : INode {
 
     /// <summary>
     /// Gets or sets the title text.

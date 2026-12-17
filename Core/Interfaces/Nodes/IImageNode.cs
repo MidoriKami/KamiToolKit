@@ -6,7 +6,7 @@ namespace KamiToolKit.Core.Interfaces.Nodes;
 /// <summary>
 /// Interface representing a base image node with parts and rendering options.
 /// </summary>
-public interface IImageNode : IPartsList {
+public interface IImageNode : INode, IPartsList {
 
     /// <summary>
     /// Gets or sets the wrap mode for the displayed image.
