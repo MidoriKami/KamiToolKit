@@ -125,6 +125,10 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             if (AutoResetScroll) {
                 ResetScroll();
             }
+
+            if (ParentAddon is not null) {
+                ParentAddon->UpdateCollisionNodeList(false);
+            }
         }
     } = [];
 
