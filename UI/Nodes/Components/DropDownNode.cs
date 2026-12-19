@@ -102,9 +102,6 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     public Action? OnUncollapsed { get; set; }
 
     /// <inheritdoc/>
-    public Action? OnUncollapsing { get; set; }
-
-    /// <inheritdoc/>
     public Action? OnCollapsed { get; set; }
 
     /// <inheritdoc/>
@@ -202,8 +199,6 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     public void Uncollapse(bool playSoundEffect = true) {
         if (!IsEnabled) return;
         if (!IsCollapsed) return;
-
-        OnUncollapsing?.Invoke();
 
         IsCollapsed = false;
         Timeline?.PlayAnimation(11);
