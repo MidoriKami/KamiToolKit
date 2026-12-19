@@ -15,6 +15,11 @@ public interface IDropDownNode<T> : ICollapsible, IOptionSelectable<T>, IPlaceho
     int MaxListOptions { get; set; }
 
     /// <summary>
+    /// Gets or sets the width of the popup. When unset, the popup width is based on the dropdown width.
+    /// </summary>
+    float? PopupWidth { get; set; }
+
+    /// <summary>
     /// Gets or sets a function to be used to define how to extract a label from a <typeparamref name="T"/>.
     /// </summary>
     Func<T, ReadOnlySeString>? GetLabelFunction { get; set; }

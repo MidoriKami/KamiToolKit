@@ -89,6 +89,9 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     } = 5;
 
     /// <inheritdoc/>
+    public float? PopupWidth { get; set; }
+
+    /// <inheritdoc/>
     public Action<T>? OnOptionSelected { get; set; }
 
     /// <inheritdoc/>
@@ -216,7 +219,6 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         }
 
         if (ParentAddon is not null) {
-            PopupContainerNode.Position = (ScreenPosition - ParentAddon->Position) / ParentAddon->Scale + Size with { X = 0.0f } + new Vector2(4.0f, -4.0f);
             MoveListOnScreen();
 
             DropDownFocusCollisionNode.IsVisible = true;
@@ -384,14 +386,17 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     private void MoveListOnScreen() {
         if (ParentAddon is null) return;
 
+        var horizontalOffset = (Width - PopupContainerNode.Width) / 2.0f;
+        PopupContainerNode.Position = (ScreenPosition - ParentAddon->Position) / ParentAddon->Scale + new Vector2(horizontalOffset, Height - 4.0f);
+
         var screenSize = AtkStage.Instance()->ScreenSize;
 
         var scale = ParentAddon->Scale;
         var scaledListSize = PopupContainerNode.Size * scale;
-        if (ScreenPosition.X + scaledListSize.X > screenSize.Width) {
+        if (PopupContainerNode.ScreenPosition.X + scaledListSize.X > screenSize.Width) {
             PopupContainerNode.X += (screenSize.Width - PopupContainerNode.ScreenPosition.X - scaledListSize.X - 4f) / scale;
         }
-        else if (ScreenPosition.X < 0) {
+        else if (PopupContainerNode.ScreenPosition.X < 0) {
             PopupContainerNode.X -= PopupContainerNode.ScreenPosition.X / scale;
         }
 
@@ -412,11 +417,14 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         PopupListNode.Options = Options;
         UpdatePopupListSelection();
         UpdatePopupListNavigation();
+
+        if (!IsCollapsed && ParentAddon is not null) {
+            MoveListOnScreen();
+        }
     }
 
     private void ResizePopupList() {
-        PopupContainerNode.Size = new Vector2(Width - 8.0f, GetPopupListHeight());
-        PopupContainerNode.Position = new Vector2(4.0f, Height - 3.0f);
+        PopupContainerNode.Size = new Vector2(PopupWidth ?? Width - 8.0f, GetPopupListHeight());
 
         PopupBackgroundNode.Size = PopupContainerNode.Size;
         PopupContainerNode.Position = new Vector2(0.0f, 0.0f);
