@@ -101,6 +101,9 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
     public Action? OnUncollapsed { get; set; }
 
     /// <inheritdoc/>
+    public Action? OnUncollapsing { get; set; }
+
+    /// <inheritdoc/>
     public Action? OnCollapsed { get; set; }
 
     /// <inheritdoc/>
@@ -197,6 +200,8 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
         if (!IsEnabled) return;
         if (!IsCollapsed) return;
 
+        OnUncollapsing?.Invoke();
+
         IsCollapsed = false;
         Timeline?.PlayAnimation(11);
 
@@ -262,6 +267,9 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
 
     /// <inheritdoc/>
     public Func<T, ReadOnlySeString>? GetLabelFunction { get; set; }
+
+    /// <inheritdoc/>
+    public Func<T, ReadOnlySeString>? GetSelectedLabelFunction { get; set; }
 
     /// <summary>
     /// Constructs a new <see cref="DropDownNode{T}"/>.
@@ -516,7 +524,9 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
             LabelNode.String = PlaceholderString.IsEmpty ? IDataManager.Get().GetExcelSheet<Addon>().GetRow(1818).Text : PlaceholderString;
         }
         else {
-            LabelNode.String = GetLabelFunction?.Invoke(entry) ?? "DropDownNode.GetLabelFunction was not set.";
+            LabelNode.String = GetSelectedLabelFunction?.Invoke(entry)
+                ?? GetLabelFunction?.Invoke(entry)
+                ?? "DropDownNode.GetLabelFunction was not set.";
         }
     }
 

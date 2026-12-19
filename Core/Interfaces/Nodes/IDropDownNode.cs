@@ -25,6 +25,16 @@ public interface IDropDownNode<T> : ICollapsible, IOptionSelectable<T>, IPlaceho
     Func<T, ReadOnlySeString>? GetLabelFunction { get; set; }
 
     /// <summary>
+    /// Gets or sets a function to define the label shown for the selected option.
+    /// </summary>
+    Func<T, ReadOnlySeString>? GetSelectedLabelFunction { get; set; }
+
+    /// <summary>
+    /// Gets or sets an action that is invoked immediately before the dropdown is uncollapsed.
+    /// </summary>
+    Action? OnUncollapsing { get; set; }
+
+    /// <summary>
     /// Refreshes the displayed label by re-evaluating the label function for the currently selected option.
     /// </summary>
     void RefreshLabel();
