@@ -133,6 +133,15 @@ public abstract unsafe partial class NodeBase {
         ParentUldManager->SetupTextRecursive();
     }
 
+    /// <summary>
+    /// Refreshes the native collision list for the addon this node is attached to.
+    /// </summary>
+    protected void UpdateParentCollision() {
+        if (ParentAddon is not null) {
+            ParentAddon->UpdateCollisionNodeList(false);
+        }
+    }
+
     private void PerformManagedAttach(NativeAddon? targetAddon, NodePosition targetPosition = NodePosition.AsLastChild) {
         ThreadSafety.AssertMainThread();
         if (targetAddon is null) return;
