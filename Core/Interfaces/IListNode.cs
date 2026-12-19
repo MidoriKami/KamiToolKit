@@ -35,6 +35,11 @@ public interface IListNode<T, TU> : INode, IOptionMultiSelectable<T>, IPlacehold
     float ItemSpacing { get; set; }
 
     /// <summary>
+    /// Gets or sets whether horizontal separators are shown between items.
+    /// </summary>
+    bool ShowSeparators { get; set; }
+
+    /// <summary>
     /// Set whether items will be able to be selected.
     /// </summary>
     bool EnableSelection { get; set; }

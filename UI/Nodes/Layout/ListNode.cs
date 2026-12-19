@@ -91,6 +91,17 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     }
 
     /// <inheritdoc/>
+    public bool ShowSeparators {
+        get;
+        set {
+            if (field == value) return;
+
+            field = value;
+            UpdateSeparators();
+        }
+    }
+
+    /// <inheritdoc/>
     public bool AutoResetScroll { get; set; } = true;
 
     /// <inheritdoc/>
@@ -225,6 +236,11 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         }
         nodeList.Clear();
 
+        foreach (var separator in separatorList) {
+            separator.Dispose();
+        }
+        separatorList.Clear();
+
         scrollPosition = Math.Clamp(scrollPosition, 0, Math.Max(Options.Count - nodeCount, 0));
         SelectedOptions.Clear();
 
@@ -285,6 +301,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
             node.Size = new Vector2(ScrollBarNode.Bounds.Left - 8.0f, itemHeight);
         }
 
+        UpdateSeparators();
         RecalculateScroll();
     }
 
@@ -366,6 +383,39 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
                 node.IsVisible = false;
                 node.ShowClickableCursor = false;
             }
+        }
+
+        UpdateSeparators();
+    }
+
+    private void UpdateSeparators() {
+        var separatorCount = ShowSeparators ? Math.Max(0, nodeCount - 1) : 0;
+
+        if (separatorCount != separatorList.Count) {
+            foreach (var separator in separatorList) {
+                separator.Dispose();
+            }
+            separatorList.Clear();
+
+            foreach (var _ in Enumerable.Range(0, separatorCount)) {
+                var separator = new HorizontalLineNode {
+                    Height = 4.0f,
+                    Alpha = 0.5f,
+                    IsVisible = false,
+                };
+
+                separator.AttachNode(this);
+                separatorList.Add(separator);
+            }
+        }
+
+        foreach (var (index, separator) in separatorList.Index()) {
+            var itemIndex = scrollPosition + index;
+            separator.Width = ScrollBarNode.Bounds.Left - 8.0f;
+            separator.Position = new Vector2(0.0f, index * (itemHeight + ItemSpacing) + itemHeight + Math.Max(0.0f, (ItemSpacing - separator.Height) / 2.0f) - separator.Height);
+
+            // Don't show the last item, as it looks weird with the auto sizing.
+            separator.IsVisible = itemIndex < Options.Count - 1;
         }
     }
 
@@ -517,6 +567,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
     }
 
     private readonly List<TU> nodeList = [];
+    private readonly List<HorizontalLineNode> separatorList = [];
     private readonly HashSet<TU> confirmInputPressedNodes = [];
     private readonly float itemHeight;
     private int scrollPosition;
