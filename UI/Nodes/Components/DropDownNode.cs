@@ -566,6 +566,7 @@ public unsafe class DropDownNode<T> : ComponentNode<AtkComponentButton, AtkUldCo
 
     private void OnViewportMouseDown(AtkEventListener* thisPtr, AtkEventType eventType, int eventParam, AtkEvent* atkEvent, AtkEventData* atkEventData) {
         if (IsCollapsed) return;
+        if (CollisionNode.CheckCollision(atkEventData)) return;
         if (PopupContainerNode.CheckCollision(atkEventData)) return;
 
         Collapse();
