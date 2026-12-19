@@ -412,7 +412,7 @@ public unsafe class ListNode<T, TU> : ResNode, IListNode<T, TU>, ILayoutFiller, 
         foreach (var (index, separator) in separatorList.Index()) {
             var itemIndex = scrollPosition + index;
             separator.Width = ScrollBarNode.Bounds.Left - 8.0f;
-            separator.Position = new Vector2(0.0f, index * (itemHeight + ItemSpacing) + itemHeight + Math.Max(0.0f, (ItemSpacing - separator.Height) / 2.0f) - separator.Height);
+            separator.Position = new Vector2(0.0f, index * (itemHeight + ItemSpacing) + itemHeight + ItemSpacing / 2.0f - separator.Height / 2.0f);
 
             // Don't show the last item, as it looks weird with the auto sizing.
             separator.IsVisible = itemIndex < Options.Count - 1;
