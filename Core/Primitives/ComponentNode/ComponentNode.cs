@@ -67,10 +67,17 @@ public abstract unsafe class ComponentNode<T, TU> : ComponentNode, IFocusable wh
 
     /// <inheritdoc/>
     public void SetFocus() {
+        SetFocus(FocusNode);
+    }
+
+    /// <summary>
+    /// Sets focus to a specific node without changing the component's navigation focus node.
+    /// </summary>
+    protected void SetFocus(NodeBase focusNode) {
         var addon = RaptureAtkUnitManager.Instance()->GetAddonByNode(this);
         if (addon is null) return;
 
-        AtkStage.Instance()->AtkInputManager->SetFocus(FocusNode, addon, 0);
+        AtkStage.Instance()->AtkInputManager->SetFocus(focusNode, addon, 0);
         IsFocused = true;
         OnFocused?.Invoke();
     }

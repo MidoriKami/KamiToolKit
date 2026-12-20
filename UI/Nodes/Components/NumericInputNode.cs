@@ -32,6 +32,11 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
     /// </summary>
+    public TextureButtonNode NavigationAnchorNode { get; }
+
+    /// <summary>
+    /// Not intended for public use, but it's here if you absolutely need it.
+    /// </summary>
     public NineGridNode FocusBorderNode { get; }
 
     /// <summary>
@@ -99,7 +104,7 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
 
         BackgroundNode = new SimpleNineGridNode {
             NodeId = 8,
-            Position = new Vector2(0.0f, 3.0f),
+            Position = Vector2.Zero,
             TexturePath = "ui/uld/NumericStepperB.tex",
             TextureCoordinates = new Vector2(56.0f, 0.0f),
             TextureSize = new Vector2(24.0f, 24.0f),
@@ -126,13 +131,20 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
         };
         SubtractButton.AttachNode(this);
 
+        NavigationAnchorNode = new TextureButtonNode {
+            NodeId = 3,
+            OnClick = FocusInput,
+        };
+        NavigationAnchorNode.ImageNode.IsVisible = false;
+        NavigationAnchorNode.AttachNode(this);
+
         ValueTextNode = new TextNode {
             NodeId = 5,
             Position = new Vector2(6.0f, 6.0f),
             FontType = FontType.Axis,
             TextColor = ColorHelper.GetColor(1),
             FontSize = 12,
-            AlignmentType = AlignmentType.Top,
+            AlignmentType = AlignmentType.Center,
             String = "999",
         };
         ValueTextNode.AttachNode(this);
@@ -156,6 +168,11 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
 
         CursorNode.AttachNode(this);
 
+        CollisionNode.AddEvent(AtkEventType.FocusStart, ShowFocusBorder);
+        CollisionNode.AddEvent(AtkEventType.FocusStop, HideFocusBorder);
+        NavigationAnchorNode.CollisionNode.AddEvent(AtkEventType.FocusStart, ShowFocusBorder);
+        NavigationAnchorNode.CollisionNode.AddEvent(AtkEventType.FocusStop, HideFocusBorder);
+
         BuildTimelines();
 
         Data->Nodes[0] = ValueTextNode.NodeId;
@@ -167,6 +184,7 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
         Data->Max = int.MaxValue;
 
         InitializeComponentEvents();
+        FocusNode = NavigationAnchorNode.CollisionNode;
 
         AddEvent(AtkEventType.ValueUpdate, ValueUpdateHandler);
     }
@@ -175,16 +193,36 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
     protected override void OnSizeChanged() {
         base.OnSizeChanged();
 
-        ValueTextNode.Size = new Vector2(Width - 58.0f, Height / 2.0f);
-        FocusBorderNode.Size = new Vector2(Width - 40.0f, Height + 4.0f);
+        NavigationAnchorNode.Size = new Vector2(Width - 50.0f, Height);
 
+        ValueTextNode.Size = new Vector2(Width - 58.0f, Height / 2.0f);
+        ValueTextNode.Position = new Vector2(6.0f, (Height - ValueTextNode.Height) / 2.0f + 1.0f);
+
+        FocusBorderNode.Size = new Vector2(Width - 40.0f, Height + 4.0f);
+        FocusBorderNode.Position = new Vector2(-3.0f, (Height - FocusBorderNode.Height) / 2.0f);
+
+        BackgroundNode.Position = new Vector2(0.0f, (Height - BackgroundNode.Height) / 2.0f);
         BackgroundNode.Width = Width - 46.0f;
-        AddButton.X = Width - 50.0f;
-        SubtractButton.X = Width - 28.0f;
+
+        AddButton.Position = new Vector2(Width - 50.0f, (Height - AddButton.Height) / 2.0f);
+
+        SubtractButton.Position = new Vector2(Width - 28.0f, (Height - SubtractButton.Height) / 2.0f);
+
+        CursorNode.Height = Height;
+        CursorNode.Position = new Vector2(0.0f, 1.0f);
     }
 
     private void ValueUpdateHandler()
         => OnValueUpdate?.Invoke(Value);
+
+    private void FocusInput()
+        => SetFocus(CollisionNode);
+
+    private void ShowFocusBorder()
+        => FocusBorderNode.IsVisible = true;
+
+    private void HideFocusBorder()
+        => FocusBorderNode.IsVisible = false;
 
     private void BuildTimelines() {
         AddTimeline(new TimelineBuilder()
