@@ -222,7 +222,7 @@ public unsafe partial class NativeAddon {
     }
 
     private void Show(AtkUnitBase* addon, bool silenceOpenSoundEffect, uint unsetShowHideFlags) {
-        IPluginLog.Get().Verbose($"[{InternalName}] Show (unsetShowHideFlags=0x{unsetShowHideFlags:X})");
+        IPluginLog.Get().Verbose($"[{InternalName}] Show");
 
         try {
             OnShow(addon);
@@ -261,9 +261,8 @@ public unsafe partial class NativeAddon {
     }
 
     private void Hide(AtkUnitBase* addon, bool unkBool, bool callHideCallback, uint setShowHideFlags) {
-        var disableCloseOnLoadScreen = addon->DisableCloseOnLoadScreen;
-        var closeAfterHide = !(disableCloseOnLoadScreen && setShowHideFlags == LoadScreenHideFlag);
-        IPluginLog.Get().Verbose($"[{InternalName}] Hide (setShowHideFlags=0x{setShowHideFlags:X}, callHideCallback={callHideCallback}, disableCloseOnLoadScreen={disableCloseOnLoadScreen}, closeAfterHide={closeAfterHide})");
+        var closeAfterHide = !(addon->DisableCloseOnLoadScreen && setShowHideFlags == LoadScreenHideFlag);
+        IPluginLog.Get().Verbose($"[{InternalName}] Hide");
 
         try {
             OnHide(addon);
