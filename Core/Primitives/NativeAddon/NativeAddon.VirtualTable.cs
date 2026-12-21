@@ -47,18 +47,13 @@ public unsafe partial class NativeAddon {
     protected virtual void OnPostTextSetup() { }
 
     /// <summary>
-    /// OnShow Callback for an addon, this is called when the window is opened including when it returns from a temporary hide.
+    /// OnShow Callback for an addon, this is called when the window is opened or shown.
     /// </summary>
     protected virtual void OnShow(AtkUnitBase* addon) { }
 
     /// <summary>
-    /// OnHide Callback for an addon, this is called when the window is closed.
+    /// OnHide Callback for an addon, this is called when the window is closed or hidden.
     /// </summary>
-    /// <remarks>
-    /// KamiToolKit by default does not allow hiding addons, so this will close the addon and subsequently call <see cref="OnFinalize"/>.
-    /// To make a window persist, an addon must set <see cref="AtkUnitBase.DisableCloseOnLoadScreen"/>, however the game must pass the
-    /// loading-screen hide flag (0x2) for it to persist.
-    /// </remarks>
     protected virtual void OnHide(AtkUnitBase* addon) { }
 
     /// <summary>
