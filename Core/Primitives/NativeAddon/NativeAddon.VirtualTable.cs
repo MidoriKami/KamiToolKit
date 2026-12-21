@@ -14,6 +14,9 @@ public unsafe partial class NativeAddon {
 
     private const int VirtualTableEntryCount = 200;
 
+    // Flag observed in Hide and Show calls for loading screens and cutscenes via AddonLifecycle.
+    private const uint LoadScreenHideFlag = 0x2;
+
     private AtkUnitBase.Delegates.Dtor destructorFunction = null!;
     private AtkUnitBase.Delegates.Draw drawFunction = null!;
     private AtkUnitBase.Delegates.Finalizer finalizerFunction = null!;
@@ -47,18 +50,17 @@ public unsafe partial class NativeAddon {
     protected virtual void OnPostTextSetup() { }
 
     /// <summary>
-    /// OnShow Callback for an addon, this is called when the window is opened.
+    /// Called when the addon is shown, including when it returns from a temporary hide.
     /// </summary>
-    /// <remarks>
-    /// KamiToolKit intentionally does not allow hiding addons, so this is only called when it's opened.
-    /// </remarks>
     protected virtual void OnShow(AtkUnitBase* addon) { }
 
     /// <summary>
-    /// OnHide Callback for an addon, this is called when the window is opened.
+    /// Called before the native Hide operation.
     /// </summary>
     /// <remarks>
-    /// KamiToolKit intentionally does not allow hiding addons, so this will then trigger close and then subsequently <see cref="OnFinalize"/>.
+    /// KamiToolKit by default does not allow hiding addons, so this will close the addon and subsequently <see cref="OnFinalize"/>.
+    /// To make a window persist, an addon must set <see cref="AtkUnitBase.DisableCloseOnLoadScreen"/>, however the game must pass the
+    /// loading-screen hide flag (0x2) for it to persist.
     /// </remarks>
     protected virtual void OnHide(AtkUnitBase* addon) { }
 
@@ -220,7 +222,7 @@ public unsafe partial class NativeAddon {
     }
 
     private void Show(AtkUnitBase* addon, bool silenceOpenSoundEffect, uint unsetShowHideFlags) {
-        IPluginLog.Get().Verbose($"[{InternalName}] Show");
+        IPluginLog.Get().Verbose($"[{InternalName}] Show (unsetShowHideFlags=0x{unsetShowHideFlags:X})");
 
         try {
             OnShow(addon);
@@ -259,7 +261,9 @@ public unsafe partial class NativeAddon {
     }
 
     private void Hide(AtkUnitBase* addon, bool unkBool, bool callHideCallback, uint setShowHideFlags) {
-        IPluginLog.Get().Verbose($"[{InternalName}] Hide");
+        var disableCloseOnLoadScreen = addon->DisableCloseOnLoadScreen;
+        var closeAfterHide = !(disableCloseOnLoadScreen && setShowHideFlags == LoadScreenHideFlag);
+        IPluginLog.Get().Verbose($"[{InternalName}] Hide (setShowHideFlags=0x{setShowHideFlags:X}, callHideCallback={callHideCallback}, disableCloseOnLoadScreen={disableCloseOnLoadScreen}, closeAfterHide={closeAfterHide})");
 
         try {
             OnHide(addon);
@@ -270,7 +274,9 @@ public unsafe partial class NativeAddon {
         }
 
         originalVirtualTable->Hide(addon, unkBool, callHideCallback, setShowHideFlags);
-        originalVirtualTable->Close(addon, false);
+        if (closeAfterHide) {
+            originalVirtualTable->Close(addon, false);
+        }
     }
 
     private void Hide2(AtkUnitBase* addon) {

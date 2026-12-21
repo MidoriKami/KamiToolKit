@@ -102,8 +102,8 @@ public partial class NativeAddon {
     /// <summary>
     /// Toggles the addon from Open to Closed and vice versa.
     /// </summary>
-    public void Toggle() {
-        if (IsOpen) {
+    public unsafe void Toggle() {
+        if (IsOpen || (InternalAddon is not null && InternalAddon->DisableCloseOnLoadScreen)) {
             Close();
         }
         else {

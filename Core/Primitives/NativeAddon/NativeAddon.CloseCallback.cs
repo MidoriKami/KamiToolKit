@@ -20,6 +20,7 @@ public unsafe partial class NativeAddon {
 
             foreach (var addon in CreatedAddons) {
                 if (addon == thisPtr && close && addon is { RespectCloseAll: true, IsOverlayAddon: false }) {
+                    IPluginLog.Get().Verbose($"[{addon.InternalName}] Close requested by FireCallback");
                     addon.Close();
                     return true;
                 }
