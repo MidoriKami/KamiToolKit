@@ -14,9 +14,6 @@ public unsafe partial class NativeAddon {
 
     private const int VirtualTableEntryCount = 200;
 
-    // Flag observed in Hide and Show calls for loading screens and cutscenes via AddonLifecycle.
-    private const uint LoadScreenHideFlag = 0x2;
-
     private AtkUnitBase.Delegates.Dtor destructorFunction = null!;
     private AtkUnitBase.Delegates.Draw drawFunction = null!;
     private AtkUnitBase.Delegates.Finalizer finalizerFunction = null!;
@@ -261,7 +258,9 @@ public unsafe partial class NativeAddon {
     }
 
     private void Hide(AtkUnitBase* addon, bool unkBool, bool callHideCallback, uint setShowHideFlags) {
-        var closeAfterHide = !(addon->DisableCloseOnLoadScreen && setShowHideFlags == LoadScreenHideFlag);
+        // '0x2' is the flag observed in Hide and Show calls for
+        // loading screens and cutscenes via AddonLifecycle.
+        var closeAfterHide = !(addon->DisableCloseOnLoadScreen && setShowHideFlags == 0x2);
         IPluginLog.Get().Verbose($"[{InternalName}] Hide");
 
         try {
