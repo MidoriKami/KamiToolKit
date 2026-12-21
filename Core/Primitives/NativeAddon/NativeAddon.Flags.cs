@@ -16,6 +16,19 @@ public unsafe partial class NativeAddon {
     }
 
     /// <summary>
+    /// When true, causes this addon to close when changing zones.
+    /// </summary>
+    public bool CloseOnZoneTransition {
+        get;
+        set {
+            field = value;
+            if (InternalAddon is not null) {
+                InternalAddon->DisableCloseOnLoadScreen = !value;
+            }
+        }
+    }
+
+    /// <summary>
     /// Disables closing animation. (But doesn't actually...)
     /// </summary>
     public bool DisableCloseTransition {
@@ -81,6 +94,7 @@ public unsafe partial class NativeAddon {
 
         // Disable Native AddonConfig
         InternalAddon->DisableAddonConfig = true;
+        InternalAddon->DisableCloseOnLoadScreen = !CloseOnZoneTransition;
         InternalAddon->ShouldFireCallbackAndHideOrClose = DisableClose;
         InternalAddon->DisableHideTransition = DisableCloseTransition;
         InternalAddon->EnableTitleBarContextMenu = EnableContextMenu;

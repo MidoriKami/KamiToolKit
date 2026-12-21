@@ -47,19 +47,13 @@ public unsafe partial class NativeAddon {
     protected virtual void OnPostTextSetup() { }
 
     /// <summary>
-    /// OnShow Callback for an addon, this is called when the window is opened.
+    /// OnShow Callback for an addon, this is called when the window is opened or shown.
     /// </summary>
-    /// <remarks>
-    /// KamiToolKit intentionally does not allow hiding addons, so this is only called when it's opened.
-    /// </remarks>
     protected virtual void OnShow(AtkUnitBase* addon) { }
 
     /// <summary>
-    /// OnHide Callback for an addon, this is called when the window is opened.
+    /// OnHide Callback for an addon, this is called when the window is closed or hidden.
     /// </summary>
-    /// <remarks>
-    /// KamiToolKit intentionally does not allow hiding addons, so this will then trigger close and then subsequently <see cref="OnFinalize"/>.
-    /// </remarks>
     protected virtual void OnHide(AtkUnitBase* addon) { }
 
     /// <summary>
@@ -270,7 +264,11 @@ public unsafe partial class NativeAddon {
         }
 
         originalVirtualTable->Hide(addon, unkBool, callHideCallback, setShowHideFlags);
-        originalVirtualTable->Close(addon, false);
+
+        // Flag 0x1 indicates that the game wants to actually close this addon.
+        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1)) {
+            originalVirtualTable->Close(addon, false);
+        }
     }
 
     private void Hide2(AtkUnitBase* addon) {
