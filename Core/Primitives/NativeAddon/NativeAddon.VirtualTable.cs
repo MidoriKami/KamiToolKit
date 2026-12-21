@@ -258,9 +258,6 @@ public unsafe partial class NativeAddon {
     }
 
     private void Hide(AtkUnitBase* addon, bool unkBool, bool callHideCallback, uint setShowHideFlags) {
-        // '0x2' is the flag observed in Hide and Show calls for
-        // loading screens and cutscenes via AddonLifecycle.
-        var closeAfterHide = !(addon->DisableCloseOnLoadScreen && setShowHideFlags == 0x2);
         IPluginLog.Get().Verbose($"[{InternalName}] Hide");
 
         try {
@@ -272,7 +269,9 @@ public unsafe partial class NativeAddon {
         }
 
         originalVirtualTable->Hide(addon, unkBool, callHideCallback, setShowHideFlags);
-        if (closeAfterHide) {
+
+        // Flag 0x1 indicates that the game wants to actually close this addon.
+        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1)) {
             originalVirtualTable->Close(addon, false);
         }
     }
