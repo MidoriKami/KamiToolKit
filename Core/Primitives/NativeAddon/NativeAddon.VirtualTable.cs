@@ -266,7 +266,8 @@ public unsafe partial class NativeAddon {
         originalVirtualTable->Hide(addon, unkBool, callHideCallback, setShowHideFlags);
 
         // Flag 0x1 indicates that the game wants to actually close this addon.
-        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1)) {
+        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1) && !IsOverlayAddon) {
+            IPluginLog.Get().Debug($"Close requested for {InternalName}");
             originalVirtualTable->Close(addon, false);
         }
     }
