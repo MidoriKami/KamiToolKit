@@ -255,6 +255,10 @@ public unsafe partial class NativeAddon {
     private void Hide(AtkUnitBase* addon, bool unkBool, bool callHideCallback, uint setShowHideFlags) {
         IPluginLog.Get().Verbose($"[{InternalName}] Hide");
 
+        // Overlay Addons should not hide, ever,
+        // and they only close when the game itself removes them from the unit list and disposes it.
+        if (IsOverlayAddon) return;
+
         try {
             OnHide(addon);
             SaveAddonConfig();
@@ -266,7 +270,7 @@ public unsafe partial class NativeAddon {
         originalVirtualTable->Hide(addon, unkBool, callHideCallback, setShowHideFlags);
 
         // Flag 0x1 indicates that the game wants to actually close this addon.
-        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1) && !IsOverlayAddon) {
+        if (FlagHelper.ReadFlag(ref setShowHideFlags, 0x1)) {
             IPluginLog.Get().Debug($"Close requested for {InternalName}");
             originalVirtualTable->Close(addon, false);
         }
