@@ -59,7 +59,7 @@ public abstract unsafe class OverlayNode : ResNode, IOverlayNode {
     protected abstract void OnUpdate();
 
     private static bool IsNameplateVisible() {
-        var nameplateAddon = RaptureAtkUnitManager.Instance()->GetAddonByName("NamePlate");
+        var nameplateAddon = RaptureAtkUnitManager.Instance()->GetAddonByName("NamePlate"u8);
         if (nameplateAddon is null) return false;
 
         return nameplateAddon->IsVisible;
