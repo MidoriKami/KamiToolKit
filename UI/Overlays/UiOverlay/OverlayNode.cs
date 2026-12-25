@@ -13,7 +13,8 @@ namespace KamiToolKit.UI.Overlays.UiOverlay;
 public abstract unsafe class OverlayNode : ResNode, IOverlayNode {
 
     /// <inheritdoc/>
-    public nint NodePointer => this;
+    public nint NodePointer
+        => this;
 
     /// <inheritdoc/>
     public void PerformAttach(AtkUnitBasePtr atkUnitBase)
@@ -26,12 +27,14 @@ public abstract unsafe class OverlayNode : ResNode, IOverlayNode {
     /// <summary>
     /// When true, this node will automatically hide when the game hides things like nameplates
     /// </summary>
-    public virtual bool HideWithNativeUi => true;
+    public virtual bool HideWithNativeUi
+        => true;
 
     /// <summary>
     ///  When true, this node automatically hides when the Toggle UI Display Mode hotkey is used
     /// </summary>
-    public virtual bool HideWithUiToggled => true;
+    public virtual bool HideWithUiToggled
+        => true;
 
     /// <summary>
     /// Gets or sets whether this node should be visible.
