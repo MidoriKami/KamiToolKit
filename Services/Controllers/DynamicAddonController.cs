@@ -7,7 +7,6 @@ using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Internal.Classes;
-using KamiToolKit.UI.Overlays.UiOverlay;
 
 namespace KamiToolKit.Services.Controllers;
 
@@ -23,7 +22,7 @@ public class DynamicAddonController : AddonEventController<AtkUnitBase>, IDispos
     /// <summary>
     /// Addon names to bind to.
     /// </summary>
-    /// <exception cref="Exception">Throws when attempting to attach to NamePlate, use <see cref="OverlayController"/> instead.</exception>
+    /// <exception cref="Exception">Throws when attempting to attach to NamePlate, use <see cref="INativeOverlayProvider"/> instead.</exception>
     public required List<string> AddonNames {
         init {
             if (value.Any(name => name is "NamePlate")) {

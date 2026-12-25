@@ -5,7 +5,6 @@ using Dalamud.Utility;
 using FFXIVClientStructs.FFXIV.Client.UI;
 using FFXIVClientStructs.FFXIV.Component.GUI;
 using KamiToolKit.Internal.Classes;
-using KamiToolKit.UI.Overlays.UiOverlay;
 
 namespace KamiToolKit.Services.Controllers;
 
@@ -26,7 +25,7 @@ public class AddonController<T> : AddonEventController<T>, IAsyncDisposable, IDi
     /// <summary>
     /// The addon name to bind to.
     /// </summary>
-    /// <exception cref="Exception">Exception when attempting to attach to NamePlate addon, use <see cref="OverlayController"/> instead.</exception>
+    /// <exception cref="Exception">Exception when attempting to attach to NamePlate addon, use <see cref="INativeOverlayProvider"/> instead.</exception>
     public required string AddonName {
         get;
         init {
