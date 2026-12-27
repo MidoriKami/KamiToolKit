@@ -90,6 +90,14 @@ public unsafe partial class NativeAddon {
     /// </summary>
     public bool IgnoreGlobalScale { get; set; } = false;
 
+    /// <summary>
+    /// Gets or sets whether this addon will respect the games calls to hide.
+    /// </summary>
+    /// <remarks>
+    /// When <see langword="true"/>, this native addon will not hide for any reason.
+    /// </remarks>
+    public bool DisableHide { get; set; }
+
     private void UpdateFlags() {
 
         // Disable Native AddonConfig
