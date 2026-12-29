@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 using Dalamud.Plugin.Services;
 using KamiToolKit.Internal.Classes;
@@ -14,10 +15,8 @@ namespace KamiToolKit.Services.AddonConfig;
 /// </summary>
 internal class AddonConfigFile {
 
-    private static readonly JsonSerializerOptions SerializerOptions = new() {
-        WriteIndented = true,
-        IncludeFields = true,
-    };
+    // Keep JSON metadata local to this assembly so hot reloads can unload it.
+    private static readonly JsonSerializerOptions SerializerOptions = AddonConfigJsonContext.Default.Options;
 
     public Dictionary<string, global::KamiToolKit.Internal.Classes.AddonConfig> AddonConfigs = [];
 
@@ -126,3 +125,8 @@ internal class AddonConfigFile {
         }
     }
 }
+
+[JsonSourceGenerationOptions(IncludeFields = true, WriteIndented = true)]
+[JsonSerializable(typeof(AddonConfigFile))]
+[JsonSerializable(typeof(global::KamiToolKit.Internal.Classes.AddonConfig))]
+internal partial class AddonConfigJsonContext : JsonSerializerContext;
