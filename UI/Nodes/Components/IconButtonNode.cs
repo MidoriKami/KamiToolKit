@@ -11,7 +11,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <remarks>
 /// Uses a GameIconId to display that icon as the decorator for the button.
 /// </remarks>
-public class IconButtonNode : ButtonBase<IconButtonNode>, IIconButtonNode {
+public class IconButtonNode : ButtonBase, IIconButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

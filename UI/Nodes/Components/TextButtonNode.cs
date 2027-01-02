@@ -10,7 +10,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// Specialization of a button representing a standard text button.
 /// </summary>
-public unsafe class TextButtonNode : ButtonBase<TextButtonNode>, ITextButtonNode {
+public unsafe class TextButtonNode : ButtonBase, ITextButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

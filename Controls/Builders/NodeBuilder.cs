@@ -273,7 +273,7 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="TextButtonNode"/>.
     /// </summary>
-    public NodeBuilder TextButton(ReadOnlySeString label, Action<ITextButtonNode> onClicked, out TextButtonNode node, Action<ITextButtonNode>? configure = null) {
+    public NodeBuilder TextButton(ReadOnlySeString label, Action onClicked, out TextButtonNode node, Action<ITextButtonNode>? configure = null) {
         node = new TextButtonNode {
             Size = new Vector2(100.0f, 24.0f),
             String = label,
@@ -288,25 +288,13 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="TextButtonNode"/>.
     /// </summary>
-    public NodeBuilder TextButton(ReadOnlySeString label, Action<ITextButtonNode> onClicked, Action<ITextButtonNode>? configure = null)
-        => TextButton(label, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds a <see cref="TextButtonNode"/>.
-    /// </summary>
-    public NodeBuilder TextButton(ReadOnlySeString label, Action onClicked, out TextButtonNode node, Action<ITextButtonNode>? configure = null)
-        => TextButton(label, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds a <see cref="TextButtonNode"/>.
-    /// </summary>
     public NodeBuilder TextButton(ReadOnlySeString label, Action onClicked, Action<ITextButtonNode>? configure = null)
-        => TextButton(label, _ => onClicked(), out _, configure);
+        => TextButton(label, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="CircleButtonNode"/>.
     /// </summary>
-    public NodeBuilder CircleButton(CircleButtonIcon icon, Action<ICircleButtonNode> onClicked, out CircleButtonNode node, Action<ICircleButtonNode>? configure = null) {
+    public NodeBuilder CircleButton(CircleButtonIcon icon, Action onClicked, out CircleButtonNode node, Action<ICircleButtonNode>? configure = null) {
         node = new CircleButtonNode {
             Size = new Vector2(32.0f, 32.0f),
             Icon = icon,
@@ -321,25 +309,13 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="CircleButtonNode"/>.
     /// </summary>
-    public NodeBuilder CircleButton(CircleButtonIcon icon, Action<ICircleButtonNode> onClicked, Action<ICircleButtonNode>? configure = null)
-        => CircleButton(icon, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds a <see cref="CircleButtonNode"/>.
-    /// </summary>
-    public NodeBuilder CircleButton(CircleButtonIcon icon, Action onClicked, out CircleButtonNode node, Action<ICircleButtonNode>? configure = null)
-        => CircleButton(icon, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds a <see cref="CircleButtonNode"/>.
-    /// </summary>
     public NodeBuilder CircleButton(CircleButtonIcon icon, Action onClicked, Action<ICircleButtonNode>? configure = null)
-        => CircleButton(icon, _ => onClicked(), out _, configure);
+        => CircleButton(icon, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="IconButtonNode"/>.
     /// </summary>
-    public NodeBuilder IconButton(uint iconId, Action<IIconButtonNode> onClicked, out IconButtonNode node, Action<IIconButtonNode>? configure = null) {
+    public NodeBuilder IconButton(uint iconId, Action onClicked, out IconButtonNode node, Action<IIconButtonNode>? configure = null) {
         node = new IconButtonNode {
             Size = new Vector2(32.0f, 32.0f),
             IconId = iconId,
@@ -354,25 +330,13 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="IconButtonNode"/>.
     /// </summary>
-    public NodeBuilder IconButton(uint iconId, Action<IIconButtonNode> onClicked, Action<IIconButtonNode>? configure = null)
-        => IconButton(iconId, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds an <see cref="IconButtonNode"/>.
-    /// </summary>
-    public NodeBuilder IconButton(uint iconId, Action onClicked, out IconButtonNode node, Action<IIconButtonNode>? configure = null)
-        => IconButton(iconId, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds an <see cref="IconButtonNode"/>.
-    /// </summary>
     public NodeBuilder IconButton(uint iconId, Action onClicked, Action<IIconButtonNode>? configure = null)
-        => IconButton(iconId, _ => onClicked(), out _, configure);
+        => IconButton(iconId, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="ImGuiIconButtonNode"/>.
     /// </summary>
-    public NodeBuilder ImGuiButton(string filePath, Action<IImGuiIconButtonNode> onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null) {
+    public NodeBuilder ImGuiButton(string filePath, Action onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null) {
         node = new ImGuiIconButtonNode {
             Size = new Vector2(32.0f, 32.0f),
             TexturePath = filePath,
@@ -387,25 +351,13 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="ImGuiIconButtonNode"/>.
     /// </summary>
-    public NodeBuilder ImGuiButton(string filePath, Action<IImGuiIconButtonNode> onClicked, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(filePath, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds an <see cref="ImGuiIconButtonNode"/>.
-    /// </summary>
-    public NodeBuilder ImGuiButton(string filePath, Action onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(filePath, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds an <see cref="ImGuiIconButtonNode"/>.
-    /// </summary>
     public NodeBuilder ImGuiButton(string filePath, Action onClicked, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(filePath, _ => onClicked(), out _, configure);
+        => ImGuiButton(filePath, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="ImGuiIconButtonNode"/>.
     /// </summary>
-    public NodeBuilder ImGuiButton(IDalamudTextureWrap texture, Action<IImGuiIconButtonNode> onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null) {
+    public NodeBuilder ImGuiButton(IDalamudTextureWrap texture, Action onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null) {
         node = new ImGuiIconButtonNode {
             Size = new Vector2(32.0f, 32.0f),
             OnClick = onClicked,
@@ -421,25 +373,13 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="ImGuiIconButtonNode"/>.
     /// </summary>
-    public NodeBuilder ImGuiButton(IDalamudTextureWrap texture, Action<IImGuiIconButtonNode> onClicked, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(texture, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds an <see cref="ImGuiIconButtonNode"/>.
-    /// </summary>
-    public NodeBuilder ImGuiButton(IDalamudTextureWrap texture, Action onClicked, out ImGuiIconButtonNode node, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(texture, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds an <see cref="ImGuiIconButtonNode"/>.
-    /// </summary>
     public NodeBuilder ImGuiButton(IDalamudTextureWrap texture, Action onClicked, Action<IImGuiIconButtonNode>? configure = null)
-        => ImGuiButton(texture, _ => onClicked(), out _, configure);
+        => ImGuiButton(texture, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="TextureButtonNode"/>.
     /// </summary>
-    public NodeBuilder TextureButton(string texturePath, Vector2 textureCoordinates, Vector2 partSize, Action<ITextureButtonNode> onClicked, out TextureButtonNode node, Action<ITextureButtonNode>? configure = null) {
+    public NodeBuilder TextureButton(string texturePath, Vector2 textureCoordinates, Vector2 partSize, Action onClicked, out TextureButtonNode node, Action<ITextureButtonNode>? configure = null) {
         node = new TextureButtonNode {
             Size = new Vector2(32.0f, 32.0f),
             TexturePath = texturePath,
@@ -456,20 +396,8 @@ public abstract class NodeBuilder {
     /// <summary>
     /// Adds a <see cref="TextureButtonNode"/>.
     /// </summary>
-    public NodeBuilder TextureButton(string texturePath, Vector2 textureCoordinates, Vector2 partSize, Action<ITextureButtonNode> onClicked, Action<ITextureButtonNode>? configure = null)
-        => TextureButton(texturePath, textureCoordinates, partSize, onClicked, out _, configure);
-
-    /// <summary>
-    /// Adds a <see cref="TextureButtonNode"/>.
-    /// </summary>
-    public NodeBuilder TextureButton(string texturePath, Vector2 textureCoordinates, Vector2 partSize, Action onClicked, out TextureButtonNode node, Action<ITextureButtonNode>? configure = null)
-        => TextureButton(texturePath, textureCoordinates, partSize, _ => onClicked(), out node, configure);
-
-    /// <summary>
-    /// Adds a <see cref="TextureButtonNode"/>.
-    /// </summary>
     public NodeBuilder TextureButton(string texturePath, Vector2 textureCoordinates, Vector2 partSize, Action onClicked, Action<ITextureButtonNode>? configure = null)
-        => TextureButton(texturePath, textureCoordinates, partSize, _ => onClicked(), out _, configure);
+        => TextureButton(texturePath, textureCoordinates, partSize, onClicked, out _, configure);
 
     /// <summary>
     /// Adds a <see cref="DropDownNode{TV}"/>.

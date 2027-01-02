@@ -30,10 +30,8 @@ public unsafe class TabBarRadioButtonNode : ComponentNode<AtkComponentRadioButto
     /// </summary>
     public NineGridNode UnselectedNineGridNode { get; }
 
-    /// <summary>
-    /// Action that is invoked when a radio button is clicked.
-    /// </summary>
-    public Action<TabBarRadioButtonNode>? OnClick { get; set; }
+    /// <inheritdoc />
+    public Action? OnClick { get; set; }
 
     /// <inheritdoc />
     public ReadOnlySeString String {
@@ -158,7 +156,7 @@ public unsafe class TabBarRadioButtonNode : ComponentNode<AtkComponentRadioButto
     }
 
     private void ClickHandler()
-        => OnClick?.Invoke(this);
+        => OnClick?.Invoke();
 
     /// <inheritdoc />
     protected override void OnSizeChanged() {

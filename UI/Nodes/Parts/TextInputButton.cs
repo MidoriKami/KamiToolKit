@@ -12,7 +12,7 @@ namespace KamiToolKit.UI.Nodes.Parts;
 /// Specialization of a button for use in <see cref="TextInputSelectionListNode"/>.
 /// Not intended for external use.
 /// </summary>
-public unsafe class TextInputButtonNode : ButtonBase<TextInputButtonNode> {
+public unsafe class TextInputButtonNode : ButtonBase {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

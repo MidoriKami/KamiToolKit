@@ -13,15 +13,13 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <remarks>
 /// This is implemented as an abstract base class to make the various button implementations simpler.
 /// </remarks>
-public abstract class ButtonBase<T> : ComponentNode<AtkComponentButton, AtkUldComponentDataButton>, IButtonNode where T : ButtonBase<T> {
+public abstract class ButtonBase : ComponentNode<AtkComponentButton, AtkUldComponentDataButton>, IButtonNode {
+
+    /// <inheritdoc/>
+    public Action? OnClick { get; set; }
 
     /// <summary>
-    /// Gets or sets a
-    /// </summary>
-    public Action<T>? OnClick { get; set; }
-
-    /// <summary>
-    /// Constructs a <see cref="ButtonBase{T}"/> instance.
+    /// Constructs a <see cref="ButtonBase"/> instance.
     /// </summary>
     protected ButtonBase() {
         SetInternalComponentType(ComponentType.Button);
@@ -35,7 +33,7 @@ public abstract class ButtonBase<T> : ComponentNode<AtkComponentButton, AtkUldCo
     /// This will invoke<see cref="OnClick"/>.
     /// </remarks>
     protected virtual void ClickHandler()
-        => OnClick?.Invoke((T)this);
+        => OnClick?.Invoke();
 
     /// <summary>
     /// Loads timelines for a button with two parts.

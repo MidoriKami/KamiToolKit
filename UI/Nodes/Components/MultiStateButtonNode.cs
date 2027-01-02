@@ -41,7 +41,7 @@ public class MultiStateButtonNode<T> : TextButtonNode, IMultiStateButtonNode<T> 
     public MultiStateButtonNode()
         => OnClick = CycleState;
 
-    private void CycleState(TextButtonNode buttonNode) {
+    private void CycleState() {
         if (States.Count is 0) return;
 
         SelectedIndex = (SelectedIndex + 1) % States.Count;

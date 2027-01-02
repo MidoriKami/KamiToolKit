@@ -1,4 +1,3 @@
-using System;
 using System.Numerics;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Component.GUI;
@@ -10,6 +9,7 @@ using KamiToolKit.UI.Nodes.Parts;
 using KamiToolKit.UI.Nodes.Simplified;
 using Lumina.Excel.Sheets;
 using Lumina.Text.ReadOnly;
+using Action = System.Action;
 
 namespace KamiToolKit.UI.Nodes.Components;
 
@@ -41,10 +41,8 @@ public unsafe class HoldButtonNode : ComponentNode<AtkComponentHoldButton, AtkUl
     /// <inheritdoc/>
     public bool UnlockAfterClick { get; set; }
 
-    /// <summary>
-    /// Action that is invoked when the button is clicked.
-    /// </summary>
-    public Action<HoldButtonNode>? OnClick { get; set; }
+    /// <inheritdoc/>
+    public Action? OnClick { get; set; }
 
     /// <inheritdoc/>
     public Vector4 TextColor {
@@ -148,7 +146,7 @@ public unsafe class HoldButtonNode : ComponentNode<AtkComponentHoldButton, AtkUl
     }
 
     private void ClickHandler() {
-        OnClick?.Invoke(this);
+        OnClick?.Invoke();
 
         if (UnlockAfterClick) {
             Reset();
