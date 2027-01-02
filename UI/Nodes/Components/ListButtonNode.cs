@@ -10,7 +10,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// A button node styled to match that of the game's dropdown list buttons.
 /// </summary>
-public unsafe class ListButtonNode : ButtonBase, IListButtonNode {
+public unsafe class ListButtonNode : ButtonBase<ListButtonNode>, IListButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

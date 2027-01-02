@@ -8,7 +8,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// Specialization of a button that allows setting a texture part as a button.
 /// </summary>
-public class TextureButtonNode : ButtonBase, ITextureButtonNode {
+public class TextureButtonNode : ButtonBase<TextureButtonNode>, ITextureButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

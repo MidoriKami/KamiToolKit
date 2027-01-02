@@ -90,7 +90,7 @@ public class ConfigurationAddon<T, TU, TV> : NativeAddon where TV : EntryConfigu
     /// <summary>
     /// Function that is called when the add button is clicked.
     /// </summary>
-    protected virtual void OnAddClicked() {
+    protected virtual void OnAddClicked(TextButtonNode textButtonNode) {
         AddClicked?.Invoke();
     }
 
@@ -100,7 +100,7 @@ public class ConfigurationAddon<T, TU, TV> : NativeAddon where TV : EntryConfigu
     /// <remarks>
     /// Requires a non-null entry to be selected as <see cref="SelectedEntry"/>
     /// </remarks>
-    protected virtual void OnRemoveClicked() {
+    protected virtual void OnRemoveClicked(TextButtonNode textButtonNode) {
         if (SelectedEntry is not null) {
             RemoveClicked?.Invoke(SelectedEntry);
             OptionsList.Remove(SelectedEntry);

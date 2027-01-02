@@ -9,7 +9,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// Custom implementation of the game's Circle Button Node.
 /// </summary>
-public class CircleButtonNode : ButtonBase, ICircleButtonNode {
+public class CircleButtonNode : ButtonBase<CircleButtonNode>, ICircleButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

@@ -55,7 +55,7 @@ public class IconSelectionNode : ResNode {
             IconButtonListNode.AddNode(new IconButtonNode {
                 Size = new Vector2(32.0f, 32.0f),
                 IconId = iconId,
-                OnClick = () => {
+                OnClick = _ => {
                     if (iconId != SelectedIcon) {
                         OnIconChanged?.Invoke(iconId);
                         SelectedIcon = iconId;

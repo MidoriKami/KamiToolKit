@@ -17,7 +17,7 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
     /// </summary>
-    public ButtonBase AddButton { get; }
+    public TextureButtonNode AddButton { get; }
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
@@ -42,7 +42,7 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
     /// </summary>
-    public ButtonBase SubtractButton { get; }
+    public TextureButtonNode SubtractButton { get; }
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
@@ -215,7 +215,7 @@ public unsafe class NumericInputNode : ComponentNode<AtkComponentNumericInput, A
     private void ValueUpdateHandler()
         => OnValueUpdate?.Invoke(Value);
 
-    private void FocusInput()
+    private void FocusInput(TextureButtonNode node)
         => SetFocus(CollisionNode);
 
     private void ShowFocusBorder()

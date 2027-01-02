@@ -12,7 +12,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// Specialization of a <see cref="TextButtonNode"/> that displays a colored square with the currently set color.
 /// </summary>
-public unsafe class ColorSquareTextButtonNode : ButtonBase, IColorSquareTextButtonNode {
+public unsafe class ColorSquareTextButtonNode : ButtonBase<ColorSquareTextButtonNode>, IColorSquareTextButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.

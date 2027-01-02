@@ -145,7 +145,7 @@ public class ColorPickerAddon : NativeAddon {
         }
     }
 
-    private void OnConfirmClicked() {
+    private void OnConfirmClicked(TextButtonNode textButtonNode) {
         if (ColorPicker is null) return;
 
         var rgba = ColorHelpers.HsvToRgb(ColorPicker.CurrentColor);
@@ -157,7 +157,7 @@ public class ColorPickerAddon : NativeAddon {
         Close();
     }
 
-    private void OnDefaultClicked() {
+    private void OnDefaultClicked(ColorSquareTextButtonNode colorSquareTextButtonNode) {
         if (ColorPicker is null) return;
 
         if (DefaultHsvaColor is { } defaultColor) {
@@ -165,7 +165,7 @@ public class ColorPickerAddon : NativeAddon {
         }
     }
 
-    private void OnCancelClicked() {
+    private void OnCancelClicked(TextButtonNode textButtonNode) {
         isCancelClicked = true;
 
         OnHsvaColorPreviewed?.Invoke(initialHsva);

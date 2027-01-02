@@ -8,7 +8,7 @@ namespace KamiToolKit.UI.Nodes.Components;
 /// <summary>
 /// Specialization of a button that uses a IDalamudTextureWrap or file from disk as a button.
 /// </summary>
-public class ImGuiIconButtonNode : ButtonBase, IImGuiIconButtonNode {
+public class ImGuiIconButtonNode : ButtonBase<ImGuiIconButtonNode>, IImGuiIconButtonNode {
 
     /// <summary>
     /// Not intended for public use, but it's here if you absolutely need it.
