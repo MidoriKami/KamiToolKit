@@ -34,7 +34,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         if (button is null) return;
 
         ClickHandler(button);
-        button.OnClick?.Invoke();
+        button.OnClick?.Invoke(button);
     }
 
     /// <inheritdoc />
@@ -111,7 +111,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
             String = entry.Label,
             TextId = entry.TextId,
             SheetType = entry.SheetType,
-            OnClick = entry.OnClick,
+            OnClick = _ => entry.OnClick?.Invoke(),
             IsEnabled = true,
             TextTooltip = entry.Tooltip ?? string.Empty,
             MultiplyColor = Vector3.One,
@@ -134,7 +134,7 @@ public class TabBarNode : ResNode, ITabBarNode, INavigationChildren, INavigation
         var newButton = new TabBarRadioButtonNode {
             Height = Height,
             String = label,
-            OnClick = callback,
+            OnClick = _ => callback?.Invoke(),
             IsEnabled = isEnabled,
             TextTooltip = tooltip ?? string.Empty,
             MultiplyColor = isEnabled ? Vector3.One : new Vector3(0.6f, 0.6f, 0.6f),
